@@ -102,7 +102,8 @@ jobs:
   # Test the exact Windows build on a WebKit port with native media decoding.
   webkit:
     needs: build
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 provides WebKit for 24.04, not 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
