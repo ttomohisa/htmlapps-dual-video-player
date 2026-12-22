@@ -16,6 +16,8 @@ Start with **Try sample videos**, play both clips by tapping either one, then cl
 
 ## Measuring drift
 
+Run `node tests/starter-behavior.browser.cjs` with `BK_BROWSER` set to each of `chromium`, `firefox` and `webkit`. In both HTML variants the test delays every start of B by 180 ms, then shifts the follower by 480 ms in both directions and switches audio. The clocks should return to the 1.5 s offset without a second call to play either clip. A separate test holds B’s start until A has paused, then lets B start and verifies that only A is restarted. Buffering must still pause the pair and respect a manual stop.
+
 For a longer test, use two seekable 720p, 30 fps videos with over 60 seconds of overlap and visible timestamps. In a foreground tab, align the recordings at `a` and `b`, then play at 1× for 60 seconds. Sample both `currentTime` values together every 100 ms, excluding the first second. Check that both clocks advanced and that at least 95% of samples satisfy `abs((A − a) − (B − b)) ≤ 0.100` seconds. Inspect the visible timestamps separately. A matching player clock alone does not guarantee a matching decoded frame.
 
 See [APP_SPEC.md](APP_SPEC.md) for the Japanese acceptance criteria.

@@ -24,6 +24,118 @@ test('file export normalization prevents unsafe names and duplicate suffix',()=>
  assert.throws(()=>normalize('x','../bad'));
  assert.ok(new TextEncoder().encode(normalize('猫'.repeat(120))).length<=240);
 });
+// Drive the actual synchronization controller with independent clocks. The
+// browser tests also exercise it against two native, decoded video elements.
+function syncFixture(audio = 'A', speed = 1) {
+  const src = read('src/index.template.html');
+  const body = src.slice(src.indexOf('function restoreRate('), src.indexOf('function monitor('));
+  const state = { audio, speed, anchors:[12.4, 3.2], time:-2 };
+  const slots = state.anchors.map((anchor, index) => ({
+    index, id:'AB'[index], lastFrame:{at:0},
+    video:{ playbackRate:speed, currentTime:anchor + state.time, readyState:4, seeking:false }
+  }));
+  const master = () => state.audio === 'B' ? 1 : 0;
+  const localTime = s => s.video.currentTime - state.anchors[s.index];
+  const holds = [], moves = [];
+  const job = { progress:slots.map(s => ({time:s.video.currentTime, at:0})) };
+  const { syncPair, resetSync } = vm.runInNewContext(body + '\n({ syncPair, resetSync })', {
+    state, slots, master, localTime,
+    holdPair: s => holds.push(s.id),
+    move: (s, t) => moves.push([s.id, t]),
+    notify: key => { state.notice = key ? {key} : null; }
+  });
+  function tick(now, gap = 0) {
+    state.time = -2 + now * speed / 1000;
+    for (const s of slots) {
+      s.video.currentTime = state.anchors[s.index] + state.time - (s.index === master() ? 0 : gap);
+    }
+    syncPair(job, now);
+  }
+  return { state, job, slots, tick, reset:() => resetSync(job), moves, holds };
+}
+
+test('Small sustained drift trims only the silent clock and restores the selected rate', () => {
+  for (const [audio, speed, gap, follower] of [['A', 1, .09, 1], ['B', 2, -.12, 0], ['mute', .5, -.07, 1]]) {
+    const { slots, tick, moves, reset, state } = syncFixture(audio, speed);
+    const v = slots[follower].video;
+    tick(0, gap);
+    tick(100, gap);
+    assert.equal(v.playbackRate, speed);
+    tick(200, gap);
+    const trim = speed * (1 + Math.sign(gap) * .08);
+    assert.equal(v.playbackRate, trim);
+    assert.equal(slots[1-follower].video.playbackRate, speed);
+    assert.equal(state.speed, speed);
+    tick(400, gap / 2);
+    assert.equal(v.playbackRate, trim);
+    tick(600, gap / 10);
+    assert.equal(v.playbackRate, speed);
+    tick(800, gap);
+    tick(1000, gap);
+    assert.equal(v.playbackRate, trim);
+    reset();
+    assert.equal(v.playbackRate, speed);
+    assert.deepEqual(moves, []);
+  }
+});
+
+test('A slow decoder can catch up without chasing its own seek delay', () => {
+  const { tick, slots, moves, holds } = syncFixture();
+  tick(0, .24);
+  for (let ms = 50; ms <= 1900; ms += 50) {
+    const gap = Math.max(0, .24 - .16 * Math.max(ms - 150, 0) / 1000);
+    tick(ms, gap);
+    if (ms === 200) assert.equal(slots[1].video.playbackRate, 1.16);
+  }
+  assert.deepEqual(moves, []);
+  assert.deepEqual(holds, []);
+  assert.equal(slots[1].video.playbackRate, 1);
+});
+
+test('A seek preserves alignment and cannot stack up while decoding or repeat on every frame', () => {
+  const { tick, slots, state, moves, holds } = syncFixture('B');
+  slots[0].video.seeking = true;
+  for (let ms = 0; ms < 300; ms += 50) tick(ms, .55);
+  assert.deepEqual(moves, []);
+  slots[0].video.seeking = false;
+  for (let ms = 300; ms <= 500; ms += 50) tick(ms, .55);
+  assert.deepEqual(moves, [['A', state.anchors[0] - 2 + .45]]);
+  for (let ms = 550; ms <= 4500; ms += 50) tick(ms, .55);
+  assert.equal(moves.length, 5);
+  assert.ok(moves.every(([id]) => id === 'A'));
+  assert.deepEqual(holds, []);
+  tick(4600);
+  assert.equal(state.notice, null);
+});
+
+test('Fallback corrects drift when a browser rejects intermediate speeds', () => {
+  const { tick, slots, moves } = syncFixture();
+  let attempts = 0;
+  Object.defineProperty(slots[1].video, 'playbackRate', {
+    get: () => 1, set() { attempts++; throw new Error('unsupported'); }
+  });
+  for (let ms = 0; ms < 1000; ms += 50) tick(ms, -.09);
+  assert.equal(attempts, 1);
+  assert.equal(moves.length, 1);
+  assert.equal(moves[0][0], 'B');
+});
+
+test('Sparse frame callbacks do not stall advancing clocks, a frozen decoder does', () => {
+  const { tick, slots, job, holds, moves } = syncFixture();
+  job.wait = { time:-2, since:0 };
+  for (let ms = 0; ms <= 4000; ms += 50) {
+    slots[0].lastFrame.at = ms; // B's frame callbacks have stopped.
+    tick(ms);
+  }
+  assert.equal(job.wait, null);
+  assert.deepEqual(holds, []);
+  assert.deepEqual(moves, []);
+  // Offset exactly cancels B's clock advancement.
+  for (let ms = 4250; ms <= 5750; ms += 250) tick(ms, (ms - 4000) / 1000);
+  assert.deepEqual(holds, ['B']);
+  assert.deepEqual(moves, []);
+});
+
 test('Comparison PNG names have one extension and fit common file systems', () => {
   const src = read('src/index.template.html');
   const body = src.slice(src.indexOf('function pngName('), src.indexOf('function drawStill('));

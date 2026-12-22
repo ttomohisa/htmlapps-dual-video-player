@@ -27,6 +27,12 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 
 The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
 
+## Playback synchronization
+
+The shared clock follows the video selected for audio, or A when both are muted. Subtract each alignment point before comparing the two media clocks. For a sustained difference, temporarily speed up or slow down only the silent follower. For larger differences, unsupported rates or a correction that takes too long, seek that follower in place at most once a second. Restore the selected rate when the difference closes, playback stops or the user changes audio or speed. Drift never restarts the pair.
+
+Start both videos in the user gesture. If one start is slow, pause and rewind the one that started first while leaving the pending start intact. A real buffering event or loss of both time and frame progress can still hold both at their last shared position. Missing frame callbacks alone are inconclusive, especially in Overlay. A 12-second timeout covers starts and waits without shared progress. Each run has its own identity so a pause, replacement or new run cancels any pending resume.
+
 ## Comparison and local images
 
 Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Loss of the partner clears the loop and invalidates any pending capture.

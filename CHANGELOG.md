@@ -13,7 +13,8 @@ First release of Dual Video Player, built on the [Browser Kitty single-HTML temp
 - Pin a reference and its time, mirror either clip, and zoom or move each image independently.
 - Overlay the two videos, adjust their mix or alternate between them every second.
 - Save a previewed comparison as a local PNG with an editable name.
+- Keep the video with sound playing while correcting drift in the other clip. When both are muted, B follows A.
 - Pause together on buffering, playback failure, the end of either video or a hidden tab.
 - Include Japanese and English controls, help and offline HTML builds.
 
-「動画を並べて再生」の初版です。映像を押すと2本が一緒に再生・停止します。時刻の直接入力、0.05秒ずつの微調整、1秒送り・戻し、区間リピートに対応しました。お手本の固定、左右反転、重ね表示、交互表示、拡大・移動、比較画像のPNG保存もできます。内蔵のサンプルで操作を試せます。
+「動画を並べて再生」の初版です。映像を押すと2本が一緒に再生・停止します。時刻の直接入力、0.05秒ずつの微調整、1秒送り・戻し、区間リピートに対応しました。お手本の固定、左右反転、重ね表示、交互表示、拡大・移動、比較画像のPNG保存もできます。再生中のずれは、音声側の再生を止めずに補正します。内蔵のサンプルで操作を試せます。

@@ -336,6 +336,71 @@ async function checkExpanded(page) {
   assert.ok(!await page.isVisible('#player.expanded'));
 }
 
+async function checkDrift(page, media) {
+  await load(page, [media.a, media.a]);
+  await align(page, 3.1, 1.6);
+  await page.selectOption('#speed', '1');
+  if (!(await audio(page))[0]) await page.click('[data-slot=A] .speaker');
+
+  // Delaying every B start used to cause a new delay on each resync, then a
+  // terminal error. Keep native playback and decoding after the delayed start.
+  await videos(page).evaluateAll(vs => {
+    window.starts = [0, 0];
+    window.stops = [0, 0];
+    vs.forEach((v, i) => {
+      const play = v.play.bind(v);
+      v.play = async () => {
+        window.starts[i]++;
+        if (i === 1) await new Promise(resolve => setTimeout(resolve, 180));
+        return play();
+      };
+      v.addEventListener('pause', () => window.stops[i]++);
+    });
+  });
+  const together = min => eventually(async () => {
+    const [a, b] = await clocks(page);
+    return a > min && Math.abs(a - b - 1.5) < .10 && await playing(page) && await settled(page);
+  }, 'delayed clips converge and keep playing with their anchors');
+  await page.click('#play');
+  await together(5.35);
+
+  // Force repeated errors in both directions, then switch which clock leads.
+  // A seek can emit another "playing" event without a second play() call.
+  for (const delta of [.48, -.48, .48, -.48]) {
+    await videos(page).last().evaluate((v, d) => { v.currentTime += d; }, delta);
+    await together(5.35);
+  }
+  await page.click('[data-slot=B] .speaker');
+  await videos(page).first().evaluate(v => { v.currentTime -= .48; });
+  await together(5.35);
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.stops]), [[1, 1], [0, 0]]);
+  assert.deepEqual(await audio(page), [false, true]);
+  assert.ok(!await page.isVisible('#notice'));
+  await page.click('#play');
+  await page.click('[data-slot=A] .speaker');
+  assert.ok(await paused(page));
+  assert.deepEqual(await videos(page).evaluateAll(vs => vs.map(v => v.playbackRate)), [1, 1]);
+
+  // A longer start may park A, but must not cancel or reissue B's pending play().
+  await page.click('#backToCue');
+  await expectTimes(page, 3.1, 1.6);
+  await videos(page).last().evaluate(v => {
+    delete v.play;
+    v.play = async () => {
+      window.starts[1]++;
+      await new Promise(resolve => { window.releaseStart = resolve; });
+      return HTMLMediaElement.prototype.play.call(v);
+    };
+  });
+  await page.click('#play');
+  await eventually(async () => await page.isVisible('#notice') && await paused(page), 'slow B start holds A');
+  await page.evaluate(() => window.releaseStart());
+  await together(3.5);
+  assert.deepEqual(await page.evaluate(() => window.starts), [3, 2]);
+  assert.ok(!await page.isVisible('#notice'));
+  await page.click('#play');
+}
+
 async function checkRecovery(page, media) {
   await load(page, [media.b, media.a]);
   await align(page, 3.2, 12.4);
@@ -359,7 +424,7 @@ async function checkRecovery(page, media) {
   await videos(page).last().evaluate(v => { v.currentTime += .48; });
   await eventually(async () => {
     const [x,y] = await clocks(page);
-    return x > 2.55 && Math.abs(y-x-9.2) < .10 && await playing(page);
+    return x > 2.55 && Math.abs(y-x-9.2) < .10 && await playing(page) && await settled(page);
   }, 'drift corrected with the offset intact');
 
   const waitOnB = async () => {
@@ -372,9 +437,13 @@ async function checkRecovery(page, media) {
     assert.ok(await paused(page));
   };
   const releaseB = () => videos(page).last().evaluate(v => { delete v.readyState; });
-  await waitOnB();
-  await releaseB();
-  await eventually(async () => await playing(page) && !await page.isVisible('#notice'), 'ready pair resumed');
+  // Short waits may recur even though each one recovers. They must never
+  // spend a retry budget shared with an unrelated clock correction.
+  for (let i = 0; i < 4; i++) {
+    await waitOnB();
+    await releaseB();
+    await eventually(async () => await playing(page) && !await page.isVisible('#notice'), 'ready pair resumed');
+  }
   await waitOnB();
   await page.click('#play'); // Pause while waiting, then release the decoder.
   await releaseB();
@@ -435,9 +504,10 @@ async function checkRecovery(page, media) {
         await checkErrors(page,media);
         await checkExpanded(page);
         await checkRecovery(page,media);
+        await checkDrift(page,media);
         await checkComparison(page,media);
         verify();
-        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, fullscreen, pinned reference, overlay, gestures and PNG export passed');
+        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, drift correction without restart, fullscreen, pinned reference, overlay, gestures and PNG export passed');
       } finally { await page.close(); }
     }
   } finally { await browser.close(); }

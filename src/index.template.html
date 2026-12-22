@@ -1310,6 +1310,7 @@
       <h3 data-i18n="helpNotesTitle"></h3>
       <ul>
         <li data-i18n="helpFormats"></li>
+        <li data-i18n="helpSync"></li>
         <li data-i18n="helpPrecision"></li>
         <li data-i18n="helpMobile"></li>
       </ul>
@@ -1548,11 +1549,10 @@
           "loopReady": "「繰り返す」で同じ区間に戻れます。",
           "loopLength": "区間の長さ　{seconds}秒",
           "waiting": "動画{slot}の読み込み待ちです。",
-          "syncing": "2本の位置を合わせています…",
+          "syncing": "再生を続けながら動画{slot}の位置を調整しています。",
           "playFailed": "動画{slot}を再生できませんでした。もう一度再生するか、別の動画をお試しください。",
           "retryMuted": "消音で再試行",
-          "syncFailed": "同期を維持できないため停止しました。再度再生するか、解像度の低い動画をお試しください。",
-          "stalled": "再生待ちが続いたため停止しました。もう一度再生するか、軽い動画をお試しください。",
+          "stalled": "動画の読み込みが進みませんでした。少し戻して、もう一度再生してください。",
           "ended": "動画{slot}の末尾で停止しました",
           "confirmTitle": "確認",
           "confirmAction": "実行する",
@@ -1580,6 +1580,7 @@
           "helpPrivacyBody": "動画とファイル名は端末から送信されず、元の動画も変わりません。自動で保存するのは表示言語だけです。比較画像は保存を選んだ場合だけ端末に書き出します。再読み込みで選択と設定が消え、動画を替えると区間と固定していない基準が消えます。",
           "helpNotesTitle": "形式と再生の制約",
           "helpFormats": "MP4、MOV、WebMなど、ブラウザーで再生でき、長さが分かり、位置を移動できる動画が対象です。同じ拡張子でも形式によって開けません。",
+          "helpSync": "再生中にずれが生じると、音が出ている動画にもう一方を合わせます。両方とも消音のときはAに合わせます。",
           "helpPrecision": "どちらかが終わると2本とも止まります。続きは「位置合わせ」で1本ずつ確認できます。フレーム単位の同期は保証されません。",
           "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。タブを離れると再生を停止します。",
           "trySample": "サンプルで試す",
@@ -1700,11 +1701,10 @@
           "loopReady": "Choose Repeat to return to this range.",
           "loopLength": "Loop length {seconds}s",
           "waiting": "Waiting for video {slot} to load.",
-          "syncing": "Synchronizing videos…",
+          "syncing": "Adjusting video {slot} while playback continues.",
           "playFailed": "Video {slot} could not start. Try playing again or choose another video.",
           "retryMuted": "Retry muted",
-          "syncFailed": "Playback paused because the videos fell out of sync. Try again or choose lower-resolution videos.",
-          "stalled": "Playback took too long. Try playing again or choose a less demanding video.",
+          "stalled": "The video stopped loading. Move back a little and try playing again.",
           "ended": "Stopped at the end of video {slot}",
           "confirmTitle": "Confirm",
           "confirmAction": "Continue",
@@ -1732,6 +1732,7 @@
           "helpPrivacyBody": "Videos and filenames stay on this device. Original files are unchanged. Only the language is remembered automatically. A PNG is created on your device only when requested. Reloading clears your session. Replacing a clip clears the loop and any unpinned sync point.",
           "helpNotesTitle": "Formats and playback limits",
           "helpFormats": "Choose seekable local videos with a known duration, such as MP4, MOV or WebM. Support depends on your browser and the codecs in each file.",
+          "helpSync": "If the videos drift apart, the muted video catches up or slows down to match the one with sound. When both are muted, B follows A.",
           "helpPrecision": "Both stop when either ends. Watch the rest separately in Align. Frame-perfect sync is not guaranteed.",
           "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Leaving the tab pauses playback.",
           "trySample": "Try sample videos",
@@ -3185,6 +3186,7 @@
         current = null;
         ++sequence;
         cancelAnimationFrame(previous.frame);
+        resetSync(previous);
         for (const s of previous.targets) {
           if (s.frameId != null) s.video.cancelVideoFrameCallback(s.frameId);
           s.frameId = s.lastFrame = null;
@@ -3200,7 +3202,7 @@
         } else if (capture && previous.solo === null && previous.phase === 'starting') {
           setPairTime(state.time);
         }
-        if (['waiting', 'syncing'].includes(state.notice?.key)) notify(null);
+        if (state.notice?.key === 'waiting') notify(null);
         paintActions();
         paintTimes();
       }
@@ -3224,61 +3226,147 @@
         announce(txt('ended', { slot: s.id }));
       }
 
-      // Do not await the first play() before starting the second. If one side
-      // rejects, both stop, including a play() that resolves after cancellation.
+      // Both play() calls must run in the same user gesture. If one start
+      // takes a long time, park only the side that already started. Cancelling
+      // the pending play() would reproduce the same startup delay indefinitely.
       function startMedia(job) {
         job.phase = 'starting';
         job.since = performance.now();
+        job.started = new Set();
         const token = job.id;
-        const starts = job.targets.map(async s => {
+        async function start(s) {
           if (current !== job) return;
           const video = s.video;
           try {
             await video.play();
-            if (token !== sequence && !current?.targets.some(other => other.video === video)) video.pause();
+            if (current === job) job.started.add(s);
+            else if (!current?.targets.some(other => other.video === video)) video.pause();
           } catch {
             if (token === sequence) failRun('playFailed', s);
           }
-        });
-        Promise.all(starts).then(() => {
-          if (current !== job || job.id !== sequence) return;
+        }
+        Promise.all(job.targets.map(start)).then(async () => {
+          if (current !== job) return;
+          if (job.parked) {
+            await start(job.parked);
+            if (current !== job) return;
+          }
           job.phase = 'playing';
           job.since = performance.now();
-          job.driftSince = null;
+          job.progress = job.targets.map(s => ({ time: s.video.currentTime, at: job.since }));
           notify(null);
         });
       }
+
+      const stallTimeout = 12000;
       function holdPair(s) {
-        // Keep the last shared position while a decoder catches up. Any later
-        // stop or source replacement invalidates this pending resume.
+        // A real buffering wait is independent of normal clock correction.
+        // Limit time without shared progress, not the number of prior waits.
         const now = performance.now();
-        const retries = current.corrections.filter(time => now - time < 5000);
-        if (retries.length >= 3) return failRun('stalled');
-        retries.push(now);
         const last = bound(Math.min(...slots.map(localTime)));
+        const wait = current.wait || { since: now, time: last };
+        if (now - wait.since >= stallTimeout) return failRun('stalled');
         stop(false);
         setPairTime(last);
-        beginRun(null, retries, 'waiting', s);
+        beginRun(null, { ...wait, slot: s.id });
       }
-      function resync(job, now) {
-        const recent = job.corrections.filter(time => now - time < 5000);
-        if (recent.length >= 3) return failRun('syncFailed');
-        recent.push(now);
-        const reference = position();
-        stop(false);
-        setPairTime(reference);
-        beginRun(null, recent, 'syncing');
+
+      function restoreRate(sync) {
+        if (!sync?.adjusting) return;
+        sync.target.video.playbackRate = state.speed;
+        sync.adjusting = false;
+      }
+      function resetSync(job) {
+        if (!job?.sync) return;
+        restoreRate(job.sync);
+        job.sync = null;
+        if (state.notice?.key === 'syncing') notify(null);
+      }
+
+      function syncPair(job, now) {
+        // Background layers, very low frame rates and off-screen video can
+        // suppress frame callbacks even while both media clocks advance.
+        // Only treat a lack of clock AND frame progress as a stalled decoder.
+        for (const s of slots) {
+          const p = job.progress[s.index];
+          const time = s.video.currentTime;
+          if (time !== p.time) {
+            p.time = time;
+            p.at = now;
+          }
+          if (now - Math.max(p.at, s.lastFrame?.at ?? 0) > 1500) return holdPair(s);
+        }
+        if (job.wait && Math.min(...slots.map(localTime)) - job.wait.time >= .25 * state.speed) {
+          job.wait = null;
+        }
+
+        // Never interrupt the audible clock. With both videos muted, A leads.
+        // Work in the common timeline, so a deliberate offset is never erased.
+        const sync = job.sync ??= { target: slots[1 - master()], nextSeek: 0, direction: 0 };
+        const target = sync.target;
+        const offset = state.time - localTime(target);
+        const distance = Math.abs(offset);
+        const direction = Math.sign(offset);
+        if (slots.some(s => s.video.seeking || s.video.readyState < 2)) {
+          restoreRate(sync);
+          sync.direction = 0;
+          return;
+        }
+        if (distance <= (sync.adjusting ? .020 : .060)) {
+          restoreRate(sync);
+          sync.direction = 0;
+          if (state.notice?.key === 'syncing') notify(null);
+          return;
+        }
+        if (sync.direction !== direction) {
+          restoreRate(sync);
+          sync.direction = direction;
+          sync.since = now;
+        }
+        const elapsed = now - sync.since;
+        if (elapsed < 150 || job.progress.some(p => now - p.at > 150)) return;
+        if (elapsed > 2500 && distance > .1 && !state.notice) notify('syncing', target.id);
+
+        // A seek can itself cost a few hundred milliseconds on a busy decoder.
+        // Prefer briefly changing the muted rate, using the real time needed
+        // to catch up at the chosen speed. Keep that rate until the gap closes.
+        const gap = distance / state.speed;
+        if (gap <= .4 && elapsed < 2800 && !sync.rateUnsupported) {
+          if (sync.adjusting) return;
+          const trim = gap <= .15 ? .08 : .16;
+          try {
+            target.video.playbackRate = state.speed * (1 + direction * trim);
+            sync.adjusting = target.video.playbackRate !== state.speed;
+            if (sync.adjusting) return;
+          } catch { /* Some engines only accept the preset speeds. */ }
+          sync.rateUnsupported = true;
+        }
+
+        // For a large or persistent gap, seek just the follower in place.
+        // Allow decoding to finish before attempting another correction.
+        restoreRate(sync);
+        if (now < sync.nextSeek || distance <= .060) return;
+        sync.nextSeek = now + 1000;
+        move(target, state.anchors[target.index] + state.time);
       }
 
       function monitor(job, now) {
         if (current !== job) return;
         job.frame = requestAnimationFrame(time => monitor(job, time));
         if (job.phase !== 'playing') {
-          if (now - job.since > 12000) return failRun('stalled');
-          const pending = job.targets.find(s => s.video.seeking || s.video.readyState < (job.buffering ? 3 : 2));
-          if (job.phase === 'starting' && job.solo === null && now - job.since > 250) {
-            const lagging = job.targets.find(s => s.video.readyState < 3 || s.video.paused);
-            if (lagging && job.targets.some(s => localTime(s) - state.time > .1)) return holdPair(lagging);
+          if (now - (job.wait?.since ?? job.since) >= stallTimeout) return failRun('stalled');
+          const pending = job.targets.find(s => s.video.seeking || s.video.readyState < (job.wait ? 3 : 2));
+          if (job.phase === 'starting' && job.solo === null && !job.parked &&
+              job.started.size === 1 && now - job.since > 400) {
+            const [early] = job.started;
+            const late = slots[1 - early.index];
+            const waiting = late.video.paused || late.video.readyState < 3 || localTime(late) <= state.time + .01;
+            if (waiting && localTime(early) > state.time + .05) {
+              job.parked = early;
+              early.video.pause();
+              move(early, state.anchors[early.index] + state.time);
+              notify('waiting', late.id);
+            }
           }
           if (job.phase === 'preparing' && !pending) {
             startMedia(job);
@@ -3300,17 +3388,8 @@
             return finishRun(limiting);
           }
           state.time = next;
-          // Compare elapsed times, not the source clocks. Preserve the user's offset.
-          const drift = Math.abs(localTime(slots[0]) - localTime(slots[1]));
-          const [a, b] = slots.map(s => s.lastFrame);
-          const frozen = a && b && now - Math.max(a.at, b.at) < 200 &&
-            Math.abs(a.at - b.at) > 1500 && now - job.since > 1500;
-          if (drift > .100 || frozen) {
-            job.driftSince ??= now;
-            if (now - job.driftSince >= 250) return resync(job, now);
-          } else {
-            job.driftSince = null;
-          }
+          syncPair(job, now);
+          if (current !== job) return;
         }
         if (now - job.lastPaint >= 30) {
           job.lastPaint = now;
@@ -3318,19 +3397,19 @@
         }
       }
 
-      function beginRun(solo = null, corrections = [], message = '', waitingFor = null) {
+      function beginRun(solo = null, wait = null) {
         if (document.hidden) return;
         const job = current = {
-          id: ++sequence, solo, corrections, targets: solo === null ? slots : [slots[solo]],
-          phase: 'preparing', buffering: !!waitingFor, since: performance.now(), frame: 0, lastPaint: 0
+          id: ++sequence, solo, wait, targets: solo === null ? slots : [slots[solo]],
+          phase: 'preparing', since: performance.now(), frame: 0, lastPaint: 0
         };
         state.ended = false;
-        notify(message, waitingFor?.id);
+        notify(wait ? 'waiting' : null, wait?.slot);
         paintActions();
         for (const s of job.targets) trackFrames(job, s);
         // Call synchronously in a user gesture for browsers with autoplay restrictions.
         // After a seek, gate the restart on both new frames instead of running one ahead.
-        if (!job.targets.some(s => s.video.seeking || s.video.readyState < 1) && !waitingFor) startMedia(job);
+        if (!job.targets.some(s => s.video.seeking || s.video.readyState < 1) && !wait) startMedia(job);
         job.frame = requestAnimationFrame(time => monitor(job, time));
       }
       function playPair(time = state.time) {
@@ -3380,6 +3459,7 @@
       }
 
       function setRate(rate) {
+        resetSync(current);
         try {
           for (const s of slots) if (s.video) s.video.playbackRate = rate;
           state.speed = rate;
@@ -3525,6 +3605,7 @@
           if (!event.repeat) activate();
         });
         s.speaker.addEventListener('click', () => {
+          resetSync(current);
           state.audio = s.speaker.getAttribute('aria-pressed') === 'true' ? 'mute' : s.id;
           updateAudio();
           announce(state.audio === 'mute' ? translate('mute') : txt('audible', { slot: s.id }));

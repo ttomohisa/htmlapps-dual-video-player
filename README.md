@@ -10,6 +10,7 @@ Play two local videos together and line up the moments you want to compare in th
 
 - Tap either video to play or pause both. The curved arrows move the pair by one second.
 - Tap a speaker to listen to that video. Tap it again to mute. Choose 0.25×, 0.5×, 1× or 2× playback.
+- If playback drifts, the muted video adjusts to match the one with sound. When both are muted, B follows A.
 - Fit both videos automatically, place them side by side, stack them or overlay them. Swap their order or expand both together.
 - Pin a reference, match the direction and size of the other clip, and save the comparison as one PNG.
 
