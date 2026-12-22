@@ -62,6 +62,8 @@ foreach ($engine in 'chromium','firefox','webkit') {
 }
 ```
 
+CIではWindowsでChromiumとFirefoxを検証し、同じ成果物をUbuntuのWebKitで検証します。Windows版WebKitではテスト動画のBlob URLを読み込めません。Linuxでは `npx playwright install --with-deps webkit` で再生に必要なパッケージを導入できます。
+
 ## ライセンス
 
 [MIT License](LICENSE) · [サードパーティーに関する記載](THIRD_PARTY_NOTICES.md)

@@ -62,6 +62,8 @@ foreach ($engine in 'chromium','firefox','webkit') {
 }
 ```
 
+CI runs Chromium and Firefox on Windows and tests the same builds with WebKit on Ubuntu. On Linux, install the media dependencies with `npx playwright install --with-deps webkit`. Windows WebKit cannot decode the local Blob URL test clips.
+
 ## License
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

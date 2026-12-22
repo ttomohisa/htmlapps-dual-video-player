@@ -26,6 +26,7 @@ on:
       - "scripts/build-self-extract.ps1"
       - "scripts/verify-self-extract.ps1"
       - ".github/workflows/build-standalone.yml"
+      - ".github/actions/test-webkit/**"
 
 permissions:
   contents: read
@@ -62,13 +63,13 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
           if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed.' }
-          npx playwright install chromium firefox webkit
+          npx playwright install chromium firefox
           if ($LASTEXITCODE -ne 0) { throw 'Browser install failed.' }
 
       - name: Cross-browser regression tests
         shell: pwsh
         run: |
-          foreach ($engine in @('chromium','firefox','webkit')) {
+          foreach ($engine in @('chromium','firefox')) {
             $env:BK_BROWSER = $engine
             foreach ($test in @('tests/starter-layout.browser.cjs','tests/starter-behavior.browser.cjs','tests/components.browser.cjs')) {
               node $test
@@ -96,3 +97,18 @@ jobs:
             dist/.nojekyll
           if-no-files-found: error
           retention-days: 14
+
+  # Windows WebKit rejects local blob: videos in both H.264 and VP8.
+  # Test the exact Windows build on a WebKit port with native media decoding.
+  webkit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: standalone-html-${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/test-webkit
