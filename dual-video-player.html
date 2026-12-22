@@ -1002,7 +1002,7 @@
       'use strict';
 
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Dual Video Player","nameJa":"動画を並べて再生","slug":"dual-video-player","version":"1.0.0","description":"Play two videos side by side and line up the moments you want to compare.","descriptionJa":"2本の動画を並べて、同じ瞬間から見比べられます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-dual-video-player"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-22T09:33:42.6418245Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-dual-video-player","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Dual Video Player","slug":"dual-video-player","version":"1.0.0"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-22T09:43:50.8423577Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-dual-video-player","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Dual Video Player","slug":"dual-video-player","version":"1.0.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1973,6 +1973,11 @@
           paintAdjustment();
           paintTimes();
         });
+        // A queued native start can arrive after its peer rejected play(), or
+        // after the user paused. Only a live start or playback may run a decoder.
+        for (const event of ['play', 'playing']) on(event, () => {
+          if (!current?.targets.includes(s) || current.phase === 'preparing') video.pause();
+        });
         on('waiting', () => {
           if (current?.solo === null && current.phase === 'playing' && !video.seeking &&
               !video.ended && video.readyState < 3 && video.currentTime < s.duration - .02) {
@@ -2138,6 +2143,7 @@
         job.since = performance.now();
         const token = job.id;
         const starts = job.targets.map(async s => {
+          if (current !== job) return;
           const video = s.video;
           try {
             await video.play();

@@ -158,7 +158,15 @@ async function checkErrors(page, media) {
   });
   await page.click('#play');
   await page.locator('#retryMuted').waitFor();
-  assert.ok(await paused(page), 'other player stops on rejection');
+  await eventually(() => paused(page), 'other player stops on rejection', 1000);
+  // WebKit can dispatch a queued play even after pause and the original
+  // promise have settled. Reproduce that late start with the native decoder.
+  await videos(page).first().evaluate(v => {
+    v.play().catch(error => {
+      if (error.name !== 'AbortError') throw error;
+    });
+  });
+  await eventually(() => paused(page), 'late start cannot leave one player running', 1000);
   await page.click('#retryMuted');
   await eventually(() => playing(page), 'retry with muted audio');
   assert.deepEqual(await audio(page), [false,false]);
@@ -272,7 +280,7 @@ async function checkRecovery(page, media) {
   await waitOnB();
   await page.click('#play'); // Pause while waiting, then release the decoder.
   await releaseB();
-  await expectTimes(page, ...(await clocks(page)), .05);
+  await eventually(() => settled(page), 'both frames ready while paused');
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.ok(await paused(page));
   assert.ok(!await page.isVisible('#notice'));

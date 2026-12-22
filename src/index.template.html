@@ -1973,6 +1973,11 @@
           paintAdjustment();
           paintTimes();
         });
+        // A queued native start can arrive after its peer rejected play(), or
+        // after the user paused. Only a live start or playback may run a decoder.
+        for (const event of ['play', 'playing']) on(event, () => {
+          if (!current?.targets.includes(s) || current.phase === 'preparing') video.pause();
+        });
         on('waiting', () => {
           if (current?.solo === null && current.phase === 'playing' && !video.seeking &&
               !video.ended && video.readyState < 3 && video.currentTime < s.duration - .02) {
@@ -2138,6 +2143,7 @@
         job.since = performance.now();
         const token = job.id;
         const starts = job.targets.map(async s => {
+          if (current !== job) return;
           const video = s.video;
           try {
             await video.play();
