@@ -8,20 +8,23 @@ Play two local videos together and line up the moments you want to compare in th
 
 ## Features
 
-- Play, pause and seek both videos together. Choose 0.25×, 0.5×, 1× or 2× speed and listen to A, B or neither.
-- Fit both videos on screen using automatic, side-by-side or stacked layout. Swap the view order or expand both videos together.
-- Preview each clip separately, adjust in 0.05-second steps, play from just before a sync point and repeat a range.
+- Tap either video to play or pause both. The curved arrows move the pair by one second.
+- Tap a speaker to listen to that video. Tap it again to mute. Choose 0.25×, 0.5×, 1× or 2× playback.
+- Fit both videos automatically, place them side by side or stack them. Swap their order or expand both together.
 
 ## How to compare two clips
 
-1. Select two files with **Choose videos**, then press **Play both**. You can also fill A and B separately, drop files on desktop or use **Choose from files** on a phone.
-2. If the recordings start at different times, choose **Align**. Pause both at the same event, such as the ball hitting the floor at 12.40s in A and 3.20s in B. Select **Align here**.
-3. **Play from 2s before** starts at 10.40s in A and 1.20s in B. **Go to sync point** pauses on the aligned moment. The shared timeline covers the overlap. Both videos stop when either reaches the end.
-4. Open **Loop range**. Move the timeline to **Set start** and **Set end** at least 0.3 seconds apart, then turn on **Repeat**. Seeking outside turns repeat off and keeps your marks.
+To try the player, save and open [the HTML](dual-video-player.html). Select **Try sample videos** and **Play both** to compare how high two balls bounce after they hit the floor.
 
-Use the **…** menu to replace or remove a video. Changing a video clears the sync point and loop. After changing alignment, use **Undo** to restore the previous settings.
+1. Select two files with **Choose videos** or pick one and choose **Add another video**. On desktop, you can drop both together. On a phone, try **Choose from files** if a video is missing.
+2. Select **Play both** or tap either video. Use the shared timeline to move both together. Both stop when either ends.
+3. If the recordings start at different times, choose **Align** and pause each at the same event. Tap or hold the 0.05 s buttons to fine-tune. You can also select the time above a video and enter seconds or a timestamp such as `1:02.5`.
+4. Select **Align here**. For example, if you match 12.40s in A to 3.20s in B, **Play from 2s before** starts at 10.40s and 1.20s. **Go to sync point** pauses on the aligned moment.
+5. Open **Loop range**. Choose **Set start** and **Set end** at the two positions. A range of at least 0.3 seconds enables **Repeat** automatically. Seeking outside turns it off and keeps your marks.
 
-When focus is outside a control, Space plays or pauses and Left or Right moves one second. Esc closes a menu, cancels alignment or exits the expanded view.
+Use **…** to replace one or both videos or to remove one. Changing a video clears the sync point and loop. Use **Undo** immediately after aligning to restore your previous settings. Ctrl+Z (⌘Z on Mac) also works while the button is visible.
+
+Space plays or pauses. Left and Right move one second, or 0.05 seconds on each slider in Align. Esc closes a menu, cancels alignment or exits the expanded view.
 
 ## Privacy
 
@@ -41,7 +44,7 @@ Download [dual-video-player.html](dual-video-player.html) and open the saved fil
 
 [Specification](APP_SPEC.md) · [Offline checks](VERIFY_OFFLINE.md) · [Releasing](docs/RELEASING.md)
 
-Edit `src/index.template.html` and `app.config.json`. Run `build-standalone.bat` on Windows or use PowerShell.
+Edit `src/index.template.html` and `app.config.json`. The build embeds the practice videos and preview from `assets/sample/`. Run `build-standalone.bat` on Windows or use PowerShell.
 
 ```powershell
 ./scripts/check-powershell-syntax.ps1

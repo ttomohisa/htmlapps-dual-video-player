@@ -11,6 +11,7 @@ dependencies.json            Exact npm packages, assets, and update policy
 dependencies.lock.json       Committed tarball SHA-256 lock
 components/                   Reusable source snippets copied/adapted into apps
 src/index.template.html      Editable application source
+assets/sample/               Original basketball clips and preview for offline practice
 build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
@@ -23,6 +24,8 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 
 `dist/index.html`, `dist/index.self-extract.html`, and the repository-root readable copy are generated and must not be edited manually. The root copy is named from `app.config.json` `repository.name`, with a leading `htmlapps-` removed, and must remain byte-for-byte identical to `dist/index.html`.
 
+
+The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
 
 ## Reusable component layer
 

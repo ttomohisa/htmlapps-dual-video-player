@@ -1,6 +1,8 @@
 # Playback fixtures
 
-Short synthetic videos for native decoding, playback, seeking, end-of-media and layout tests. The images contain a moving white mark on a solid background. They have no audio or personal content. The test runner selects VP8 WebM or H.264 MP4 according to the browser's native codec support. Neither format is included in the application HTML.
+Short synthetic videos for native decoding, playback, seeking, end-of-media and layout tests. The images contain a moving white mark on a solid background. They have no audio or personal content. The test runner selects VP8 WebM or H.264 MP4 according to the browser's native codec support. These fixtures are separate from the two basketball clips embedded from [assets/sample](../../assets/sample).
+
+The built-in sample uses original illustrations and synthesized impact sounds. Both balls touch the floor one second into the clip, then bounce to different heights. Each clip is 5 seconds long at 512 × 288 and 24 fps. The MP4 (H.264/AAC) and WebM (VP8/Opus) versions show the same sequence. The 512 × 144 WebP thumbnail shows both views. The build embeds these files so the example works offline.
 
 | Files | Size | Duration | Frame rate |
 | --- | --- | --- | --- |

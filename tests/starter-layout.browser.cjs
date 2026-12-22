@@ -47,8 +47,9 @@ async function checkHelp(page,language){
   assert.ok(await licenseText.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
   assert.ok(await page.locator('#closeHelpButton').evaluate(e=>e.getBoundingClientRect().top>=0));
   await page.keyboard.press('Escape');
-  assert.ok(!(await help.isVisible()));
-  assert.ok(await openButton.evaluate(e=>document.activeElement===e));
+  // WebKit can dispatch the native dialog's cancel/close after keyup.
+  await help.waitFor({ state: 'hidden', timeout: 2000 });
+  await eventually(() => openButton.evaluate(e => document.activeElement === e), 'restore focus after Escape', 2000);
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
   await openButton.click();
   assert.ok(!(await about.locator('#buildVersion').isVisible()));
@@ -65,7 +66,7 @@ async function checkLayout(page, label) {
   const issues = await page.evaluate(() => {
     const problems = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('horizontal overflow');
-    for (const e of document.querySelectorAll('button, .segments label, select, .seek, .brand-name')) {
+    for (const e of document.querySelectorAll('button, .segments label, select, .seek, .time-input, .brand-name')) {
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       const name = e.id || e.textContent.trim() || e.className;
@@ -102,13 +103,36 @@ async function exerciseLayout(browser, width, height) {
       await checkHelp(page, language);
     }
 
+    if (width > height && height <= 510) {
+      await page.setInputFiles('#videoInput', media.a);
+      await page.locator('[data-slot=A][data-state=ready]').waitFor();
+      await checkLayout(page, 'single landscape ' + width);
+      const picker = page.locator('[data-slot=B] .slot-picker [data-pick]');
+      assert.ok(await picker.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), 'second picker visible');
+    }
     const longName = '長い名前の動画 - a very long name '.repeat(8);
     await load(page, [media.named('a', longName), media.named('b', longName)]);
     const layout = () => page.locator('#pair').getAttribute('data-placement');
-    if (width >= 740 || width === 390) {
-      await eventually(async () => (await layout()) === (width === 390 ? 'column' : 'row'), 'auto orientation');
-    }
     await checkLayout(page, 'loaded ' + width);
+    // The portrait tablet and taller phones have room for two stacked 16:9
+    // images. On a 320x568 phone the two columns leave more room for playback.
+    const expectedLayout = width === 390 || width === 768 ? 'column' : 'row';
+    assert.equal(await layout(), expectedLayout, 'auto orientation ' + width + 'x' + height);
+    if (width > height && height <= 510) {
+      for (const id of ['play', 'adjust', 'loopOptions']) {
+        assert.ok(await page.locator('#' + id).evaluate(e => e.getBoundingClientRect().bottom <= innerHeight),
+          id + ' visible when opening two videos in landscape');
+      }
+    }
+    if (width === 390) {
+      await page.tap('[data-slot=B] .speaker');
+      assert.ok(await page.locator('[data-slot=A] video').evaluate(v => v.muted));
+      await page.tap('[data-slot=A] .speaker');
+      await page.tap('[data-slot=A] .media-stage');
+      await eventually(async () => (await clocks(page)).every(t => t > .1), 'tap starts both');
+      await page.tap('[data-slot=B] .media-stage');
+      await eventually(() => page.locator('video').evaluateAll(vs => vs.every(v => v.paused)), 'either tap pauses');
+    }
     await page.click('#adjust');
     await page.locator('.solo input').first().fill('2');
     await page.locator('.solo input').last().fill('1');
@@ -116,7 +140,18 @@ async function exerciseLayout(browser, width, height) {
     await page.click('#languageButton');
     assert.deepEqual(await clocks(page), [2,1], 'language preserved alignment draft');
     await page.click('#align');
+    await checkLayout(page, 'aligned ' + width);
+    const beforeLoop = await layout();
+    const beforeY = await page.locator('#seek').evaluate(e => e.getBoundingClientRect().y + scrollY);
     await page.click('#loopOptions');
+    await checkLayout(page, 'repeat editor ' + width);
+    assert.equal(await layout(), beforeLoop, 'opening repeat must not rearrange the videos');
+    const afterY = await page.locator('#seek').evaluate(e => e.getBoundingClientRect().y + scrollY);
+    assert.ok(Math.abs(beforeY - afterY) <= 3, 'shared timeline moved after opening repeat on ' + width);
+    if (width === 390 || width === 320) {
+      assert.ok(await page.locator('#loopOut').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight), 'mark ends in the viewport');
+      assert.ok(await page.locator('#loopOptions').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight), 'finish in the viewport');
+    }
     for (const lang of ['ja','en']) {
       if (lang === 'en') await page.click('#languageButton');
       for (const mode of ['row', 'column', 'auto']) {
@@ -125,6 +160,7 @@ async function exerciseLayout(browser, width, height) {
         await checkLayout(page, [width,lang,mode].join(' '));
       }
     }
+    await page.click('#loopOptions');
     assert.equal(await page.locator('#backToCue').isVisible(), true);
     assert.deepEqual(await clocks(page), [2,1]);
     await page.setInputFiles('.slot[data-slot="A"] [data-media]', media.tall);
@@ -149,6 +185,6 @@ async function exerciseLayout(browser, width, height) {
 (async () => {
   const browser = await launch();
   try {
-    for (const [w,h] of [[320,568],[390,844],[740,360],[1360,900]]) await exerciseLayout(browser,w,h);
+    for (const [w,h] of [[320,568],[390,664],[390,844],[568,320],[740,360],[768,1024],[1360,900]]) await exerciseLayout(browser,w,h);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

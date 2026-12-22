@@ -24,14 +24,122 @@ async function align(page, a, b) {
   await expectTimes(page,a,b);
 }
 
+async function checkOpening(page, media) {
+  assert.equal(await page.locator('#pairPicker button:visible').count(), 2, 'one picker plus the sample on desktop');
+  assert.ok(!(await page.isVisible('#pair')));
+  await page.click('#sample');
+  await eventually(() => settled(page), 'offline sample decoded');
+  assert.ok(await paused(page));
+  const sampleUrls = await videos(page).evaluateAll(vs => vs.map(v => v.src));
+  assert.deepEqual(await audio(page), [true, false]);
+  await page.locator('.media-stage').first().click();
+  await eventually(async () => await playing(page) && (await clocks(page)).every(t => t > .1), 'play from image');
+  await page.locator('.media-stage').last().click();
+  assert.ok(await paused(page), 'either video pauses the pair');
+  await page.selectOption('#speed', '0.25');
+  await page.click('[data-slot=A] .speaker');
+  await page.check('[name=layout][value=column]');
+  await page.click('#endSample');
+  assert.ok(await page.isVisible('#pickVideos'));
+  assert.equal(await videos(page).count(), 0);
+  assert.ok(await page.evaluate(urls => urls.every(src => window.released.includes(src)), sampleUrls));
+
+  const [choose] = await Promise.all([page.waitForEvent('filechooser'), page.click('#pickVideos')]);
+  assert.ok(choose.isMultiple());
+  await choose.setFiles(media.a);
+  await page.waitForSelector('[data-slot=A][data-state=ready]');
+  assert.ok(!await page.isVisible('#transport'));
+  assert.ok(!await page.isVisible('#sample'));
+  const original = await videos(page).first().getAttribute('src');
+  // The sample is never allowed to replace a user selection.
+  await page.locator('#sample').evaluate(e => e.click());
+  assert.equal(await videos(page).first().getAttribute('src'), original);
+  const [add] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-slot=B] .slot-picker [data-pick]')]);
+  assert.ok(!add.isMultiple());
+  await add.setFiles(media.b);
+  await eventually(() => settled(page), 'add second video');
+  assert.equal(await page.inputValue('#speed'), '1', 'sample speed does not carry into local videos');
+  assert.deepEqual(await audio(page), [true, false]);
+  assert.ok(await page.isChecked('[name=layout][value=auto]'));
+  assert.equal(await videos(page).first().getAttribute('src'), original);
+  await page.locator('[data-popover-trigger]').first().click();
+  const [both] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-replace-both]').first().click()]);
+  assert.ok(both.isMultiple());
+  await both.setFiles([media.b]);
+  assert.ok(await page.isVisible('#notice'));
+  assert.equal(await videos(page).first().getAttribute('src'), original, 'incomplete pair preserved the first video');
+}
+
+async function checkPrecision(page) {
+  await page.click('#forward');
+  await expectTimes(page, 1, 1);
+  await page.click('#forward');
+  await expectTimes(page, 2, 2);
+  await page.click('#back');
+  await expectTimes(page, 1, 1);
+  await page.locator('#seek').press('ArrowRight');
+  await expectTimes(page, 2, 2);
+  await page.locator('#seek').press('Space');
+  await eventually(() => playing(page), 'play after seeking with the keyboard');
+  await page.locator('.media-stage').first().press('Space');
+  assert.ok(await paused(page));
+
+  await page.locator('.clock').last().click();
+  const a = page.locator('[data-slot=A] .time-input');
+  const b = page.locator('[data-slot=B] .time-input');
+  assert.ok(await b.evaluate(e => e === document.activeElement));
+  await b.fill('0:03.20');
+  await b.press('Enter');
+  await a.fill('');
+  await page.click('#languageButton');
+  assert.equal(await a.inputValue(), '');
+  assert.equal(await a.getAttribute('aria-invalid'), 'true');
+  assert.ok(await page.isDisabled('#align'));
+  await a.fill('1:72');
+  await a.press('Enter');
+  assert.ok(await page.locator('.time-error').first().isVisible());
+  await a.fill('19');
+  await a.press('Enter');
+  assert.ok(await page.isDisabled('#align'), 'cannot seek beyond the file');
+  await a.fill('１２，３５');
+  await page.click('#languageButton');
+  await expectTimes(page, 12.35, 3.2);
+  await a.press('ArrowUp');
+  await expectTimes(page, 12.4, 3.2);
+  assert.ok(!(await page.locator('.time-error').first().isVisible()));
+  await page.locator('.solo .seek').last().press('ArrowLeft');
+  await expectTimes(page, 12.4, 3.15);
+  const button = page.locator('[data-slot=B] [data-step="0.05"]');
+  await button.hover();
+  await page.mouse.down();
+  try {
+    await eventually(async () => (await clocks(page))[1] >= 3.24, 'holding a fine step advances repeatedly');
+  } finally {
+    await page.mouse.up();
+  }
+  const held = (await clocks(page))[1];
+  await expectTimes(page, 12.4, held);
+  await b.fill('3.2');
+  await page.click('#align');
+  await expectTimes(page, 12.4, 3.2);
+  assert.deepEqual((await range(page)).map(n => +n.toFixed(2)), [-3.2,4]);
+  await page.keyboard.press('Control+Shift+z');
+  assert.ok(await page.isVisible('#appToastAction'), 'redo must not undo alignment');
+  await page.keyboard.press('Control+z');
+  assert.ok(!await page.isVisible('#backToCue'));
+  assert.ok(!await page.isVisible('#appToastAction'));
+  await seek(page,0);
+  await expectTimes(page,0,0);
+}
+
 async function checkTransport(page) {
   await page.locator('#play').press('Enter');
   await eventually(async () => await playing(page) && (await clocks(page)).every(t => t > .1), 'both clocks moving');
-  await page.check('[name="audio"][value="B"]');
+  await page.click('[data-slot=B] .speaker');
   assert.deepEqual(await audio(page),[false,true]);
-  await page.check('[name="audio"][value="mute"]');
+  await page.click('[data-slot=B] .speaker');
   assert.deepEqual(await audio(page),[false,false]);
-  await page.check('[name="audio"][value="A"]');
+  await page.click('[data-slot=A] .speaker');
   assert.deepEqual(await audio(page),[true,false]);
   await page.selectOption('#speed','0.5');
   assert.deepEqual(await videos(page).evaluateAll(vs => vs.map(v => v.playbackRate)),[.5,.5]);
@@ -96,12 +204,16 @@ async function checkTransport(page) {
 async function checkLoop(page) {
   await page.click('#loopOptions');
   await page.click('#loopIn');
+  assert.ok(await page.isVisible('#loopBand'), 'keep the first mark visible');
   await seek(page,.2);
   await page.click('#loopOut');
   assert.ok(await page.isDisabled('#loopEnabled'));
   assert.ok(await page.locator('#loopHint.error').isVisible());
   await seek(page,.6);
   await page.click('#loopOut');
+  assert.ok(await page.isChecked('#loopEnabled'), 'the second mark activates repeat');
+  await page.uncheck('#loopEnabled');
+  assert.ok(await page.isVisible('#loopBand'));
   await page.check('#loopEnabled');
   await expectTimes(page,12.4,3.2);
   assert.ok(await paused(page));
@@ -177,7 +289,7 @@ async function checkErrors(page, media) {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   assert.ok(await paused(page));
-  await page.check('[name="audio"][value="A"]');
+  await page.click('[data-slot=A] .speaker');
   await page.selectOption('#speed','0.5');
 
   // Replace the input before an old play promise settles.
@@ -329,14 +441,16 @@ async function checkRecovery(page, media) {
         await page.locator('#pickVideos').waitFor();
         const media = await fixtures(page);
         assert.equal(await videos(page).count(),0);
+        await checkOpening(page,media);
         await load(page,[media.a,media.b]);
+        await checkPrecision(page);
         await checkTransport(page);
         await checkLoop(page);
         await checkErrors(page,media);
         await checkExpanded(page);
         await checkRecovery(page,media);
         verify();
-        console.log(engine,variant,'native playback, alignment, seeking, repeat, recovery and fullscreen fallback passed');
+        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery and fullscreen fallback passed');
       } finally { await page.close(); }
     }
   } finally { await browser.close(); }

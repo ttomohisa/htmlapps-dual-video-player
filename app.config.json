@@ -4,8 +4,8 @@
   "nameJa": "動画を並べて再生",
   "slug": "dual-video-player",
   "version": "1.0.0",
-  "description": "Play two videos side by side and line up the moments you want to compare.",
-  "descriptionJa": "2本の動画を並べて、同じ瞬間から見比べられます。",
+  "description": "Play two videos together, even if they start at different times.",
+  "descriptionJa": "2本の動画を好きな位置でそろえて見比べられます。",
   "defaultLanguage": "auto",
   "repository": {
     "owner": "ttomohisa",

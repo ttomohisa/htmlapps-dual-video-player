@@ -23,6 +23,7 @@ Dual Video Player is a static browser application. No backend, telemetry, librar
 - Local files are passed to the browser's media decoder via temporary Blob URLs. The app reads media metadata, rejects empty and unplayable files, and revokes obsolete URLs. It neither uploads nor rewrites the files.
 - Filenames are displayed as plain text. Only the display language is eligible for local storage. Playback positions, sync points, marks and filenames stay in the current page.
 - Use an updated browser to process untrusted media. Large files and high-resolution video can still exhaust decoder resources. On a playback failure, use a known-good clip or a lower-resolution copy.
+- The built-in practice clips and poster come from `assets/sample/` and are embedded during the build. Opening the sample is only available with no user files selected. The same media decoder and temporary URL cleanup handle local and sample files.
 - The application has no third-party runtime code. Playwright and the synthetic videos in `tests/media/` are development tools and fixtures.
 
 A downloaded HTML file contains executable code. Obtain it from a trusted source and compare release files with their published SHA-256 hashes.

@@ -75,7 +75,7 @@
       width: 38px;
       height: 38px;
       flex: 0 0 auto;
-      border-radius: 11px;
+      border-radius: 25%;
       overflow: hidden;
       box-shadow: var(--shadow-sm);
     }
@@ -376,7 +376,7 @@
     @media (max-width: 520px) {
       :root { --header-height: 58px; }
       .header-inner { padding-block: 8px; }
-      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-mark { width: 34px; height: 34px; }
       .brand-name { font-size: 15px; }
       .header-inner { gap: 8px; }
       .brand { gap: 8px; }
@@ -418,22 +418,39 @@
       pointer-events: none;
     }
     :is(select, label, button, .seek) { touch-action: manipulation; }
-    select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    select:focus-visible, .media-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .workspace { --gap: 16px; --frame-height: 294px; --marker: #98580b; min-width: 0; }
     .workspace .button { min-height: 44px; padding: 9px 13px; line-height: 1.35; }
     .workspace .button.square { width: 44px; padding: 0; }
     .workspace .button.quiet:not(.danger) { color: var(--accent); }
     .workspace .button.quiet:hover { background: var(--accent-soft); }
     .workspace .button.quiet.danger:hover { background: #fff1ee; }
-    .batch, .file-buttons, .drop-hint, .view-options, .views, .slot-head, .audible,
-    .controls, .play-group, .play-settings, .speed, .timeline-head, .relative, .other-controls,
+    .batch, .file-buttons, .drop-hint, .view-options, .views, .slot-head, .solo-bar,
+    .controls, .play-group, .speed, .timeline-head, .relative, .other-controls, .cue-controls,
     .loop-row, .loop-switch, .adjust-actions, .notice { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .batch, .file-buttons, .timeline-head, .controls, .play-group, .play-settings,
-    .other-controls, .loop-row, .adjust-actions, .notice { flex-wrap: wrap; }
-    .batch { justify-content: center; padding: 4px 0 20px; gap: 18px; }
-    .drop-hint, .hint { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; }
-    .drop-hint .icon { color: var(--accent); }
-    .media-fallback, .workspace .button.media-fallback { display: none; }
+    .file-buttons, .timeline-head, .controls, .loop-row, .adjust-actions, .notice { flex-wrap: wrap; }
+    .hint, .drop-hint { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; }
+    .batch {
+      position: relative; flex-direction: column; justify-content: center; text-align: center;
+      padding: 42px 12px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius);
+    }
+    .batch .drop-hint { margin-bottom: 10px; color: var(--text); font-size: 16px; font-weight: 600; }
+    .batch .drop-hint .icon { width: 23px; height: 23px; color: var(--accent); }
+    #pickVideos { padding: 12px 32px; font-size: 15px; min-height: 48px; }
+    .batch #pickVideos::after, .slot-picker [data-pick]::after { content: ""; position: absolute; inset: 0; }
+    .batch #pickVideos:active, .slot-picker [data-pick]:active { transform: none; }
+    .batch:has(#pickVideos:hover), .media-stage:has([data-pick]:hover) { border-color: var(--accent); }
+    .media-fallback, .workspace .button.media-fallback { display: none; position: relative; }
+    #sample {
+      border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      margin: 18px auto 0; gap: 16px; padding: 4px 10px; max-width: 100%; border-radius: 8px;
+    }
+    .sample-image { display: block; position: relative; overflow: hidden; width: 200px; border-radius: 6px; }
+    .sample-image img { display: block; width: 100%; height: auto; }
+    .sample-image::after { content: ""; position: absolute; inset: 0 auto 0 calc(50% - 2px); width: 4px; background: white; }
+    .sample-action { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
+    #sample:hover .sample-action { text-decoration: underline; text-underline-offset: 4px; }
+    .sample-action .icon { width: 16px; height: 16px; }
     [data-dragging] { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: var(--radius); }
     .batch[data-dragging], .slot[data-dragging] .media-stage { background: var(--accent-soft); }
     .view-options { justify-content: space-between; margin: -4px 0 8px; gap: 4px; }
@@ -471,59 +488,61 @@
     .pair[data-placement="column"] { grid-template-columns: minmax(0, 1fr); }
     .slot { min-width: 0; container-type: inline-size; position: relative; }
     .slot:has([aria-expanded="true"]) { z-index: 5; }
-    .slot-head { min-height: 44px; margin: 0 0 5px; padding: 0 1px; }
+    .slot-head { min-height: 44px; margin: 0 0 4px; gap: 4px; }
     .slot-id {
-      display: grid;
-      place-items: center;
-      flex: 0 0 25px;
-      height: 25px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-radius: 7px;
-      font-size: 14px;
-      font-weight: 750;
+      flex: none; font-size: 15px; font-weight: 700; color: var(--accent);
+      padding-inline: 2px 6px;
     }
-    .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+    .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 550; }
     .time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .source-time { color: var(--muted); font-size: 14px; font-weight: 550; }
-    .audible { color: var(--accent); }
+    .clock {
+      display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 8px;
+      color: var(--muted); background: transparent; border: 0; border-radius: 8px; font-size: 14px; font-weight: 550;
+    }
+    .clock i { display: none; }
+    .has-pair .clock { color: var(--text); cursor: pointer; }
+    .has-pair .clock i { display: flex; color: var(--muted); }
+    .has-pair .clock:hover { background: var(--surface-muted); }
+    .clock .icon { width: 14px; height: 14px; }
+    .slot-head .speaker { flex: none; }
+    .time-input {
+      font-size: 16px; padding-inline: 6px; width: 106px; min-width: 0; height: 44px;
+      background: var(--surface); color: var(--text); border: 1px solid var(--line-strong);
+      border-radius: 8px; text-align: center;
+    }
+    .time-input.long { width: 132px; }
+    .time-input[aria-invalid="true"] { border-color: var(--danger); }
+    .time-error { font-size: 13px; margin: 5px 0; }
     .app-popover { position: relative; display: inline-flex; margin-right: -6px; }
     .app-popover-panel {
       position: absolute; z-index: 55; top: calc(100% + 2px); right: 0;
-      width: min(198px, calc(100vw - 28px)); padding: 5px;
+      width: min(244px, calc(100vw - 28px)); padding: 5px;
       background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
       box-shadow: var(--shadow-md); transform: translateX(var(--popover-shift-x, 0px));
     }
     .app-popover-panel .button { width: 100%; justify-content: flex-start; text-align: left; }
+    .app-popover-panel [data-replace-both], .app-popover-panel [data-remove] { margin-top: 6px; }
+    .app-popover-panel .button:not(:hover):is([data-replace-both], [data-remove]) { border-top-color: var(--line); border-radius: 0; }
     .media-stage {
-      position: relative;
-      display: grid;
-      place-items: center;
-      min-height: 245px;
-      padding: 20px 10px;
-      border: 1px dashed #adc3ba;
-      border-radius: 12px;
-      background: #f6faf8;
-      overflow: hidden;
+      position: relative; display: grid; place-items: center; min-height: var(--frame-height);
+      padding: 20px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; overflow: hidden;
     }
     .slot[data-state="ready"] .media-stage {
-      min-height: 0; height: var(--frame-height); border: 0; background: #121715; padding: 0;
+      height: var(--frame-height); border: 0; background: #111; padding: 0; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     }
     .media-stage video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .slot:not([data-state="ready"]) video { visibility: hidden; }
-    .slot-picker { display: grid; gap: 12px; justify-items: center; max-width: 100%; text-align: center; }
+    .slot-picker { display: grid; gap: 10px; justify-items: center; max-width: 100%; text-align: center; }
     .slot-picker .file-buttons { justify-content: center; gap: 4px; }
-    .film { display: block; color: var(--accent); width: 94px; height: auto; margin: 0 0 4px; }
-    .slot[data-slot="B"] .film { color: #4b7579; }
     .slot-feedback { color: var(--muted); max-width: 34em; font-size: 13px; overflow-wrap: anywhere; }
     .slot-feedback:empty { display: none; }
     .slot[data-state="error"] .slot-feedback, .error, .hint.error { color: var(--danger); }
-    .slot:not([data-state="empty"]) .film { display: none; }
-    .slot .drop-hint { font-size: 12px; }
+    .slot .drop-hint { font-size: 13px; }
     .notice { margin: 12px 0; color: var(--muted); font-size: 13px; }
     .notice.error { color: var(--danger); }
     .notice span { overflow-wrap: anywhere; }
-    .timeline { margin: 17px 0 4px; }
+    .timeline { padding: 12px 0 4px; }
     .timeline-head { justify-content: space-between; font-size: 13px; font-weight: 550; }
     .elapsed { color: var(--muted); }
     #elapsed { color: var(--text); font-weight: 650; }
@@ -562,25 +581,41 @@
     #loopBand { position: absolute; height: 18px; top: -9px; background: #16624f21; border-inline: 2px solid #16624f9e; }
     #loopBand.active { background: #51b69255; border-color: var(--accent); }
     .controls { justify-content: space-between; gap: 10px; }
-    .play-settings { gap: 16px; }
-    .speed { font-size: 13px; color: var(--muted); font-weight: 550; }
-    .speed select { min-height: 44px; font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 0 8px; cursor: pointer; }
-    #play { min-width: 128px; }
-    .other-controls { margin-top: 14px; padding-top: 9px; border-top: 1px solid var(--line); }
-    .other-controls > .button:first-child { margin-left: -7px; }
+    .speed { color: var(--muted); font-size: 13px; margin-left: 12px; }
+    .speed select { min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 0 8px; cursor: pointer; }
+    #play { min-width: 128px; font-size: 14px; }
+    .workspace .skip svg { width: 24px; height: 24px; flex-basis: 24px; }
+    .workspace .button.skip:not(:hover) { color: var(--text); }
+    .workspace .button.speaker[aria-pressed="false"] { color: var(--muted); }
+    .cue-controls { gap: 0; }
+    .cue-controls .button { padding-inline: 10px; }
+    .cue-controls #backToCue .icon { color: var(--marker); }
+    .other-controls { margin-left: auto; }
+    #loopOptions[aria-expanded="true"], #loopOptions:has(#activeLoop:not([hidden])) { color: var(--accent); background: var(--accent-soft); border-color: #b1d3c5; }
     #loopOptions[aria-expanded="true"] i { transform: rotate(180deg); }
-    #activeLoop { font-size: 11px; padding: 2px 6px; background: var(--accent-soft); border-radius: 5px; }
-    #loopPanel { padding: 8px 0 2px; }
+    #activeLoop { font-size: 12px; font-weight: 600; }
+    #loopPanel { flex: 1 0 100%; min-width: 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+    .loop-row .button { min-width: 120px; }
+    .loop-row .button:has(.time:empty) .time { display: none; }
     #loopHint { margin: 6px 0 0; font-size: 12px; }
     #loopHint:empty { display: none; }
     .loop-row .time { color: var(--muted); font-size: 12px; font-weight: 500; }
     .loop-switch { min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .loop-switch input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
     .loop-switch:has(:disabled) { color: var(--muted); cursor: default; }
-    .solo-buttons { display: grid; grid-template-columns: minmax(48px, .66fr) repeat(2,1fr); gap: 8px; }
-    .solo-buttons .button { padding-inline: 3px; }
-    #adjustPanel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 13px; }
-    .adjust-actions { margin-top: 10px; }
+    .solo-bar { gap: 12px; margin-top: 6px; }
+    .solo-bar .button { flex: none; }
+    .solo-bar .seek { min-width: 0; }
+    .solo-buttons { display: flex; gap: 8px; }
+    .solo-buttons .button { padding-inline: 8px; white-space: nowrap; flex: 1 0 auto; font-variant-numeric: tabular-nums; user-select: none; -webkit-touch-callout: none; }
+    .workspace:not(.editing) .solo-buttons { display: none; }
+    .workspace.editing .solo { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+    .workspace.editing .solo-bar { margin-top: 0; flex: 1 1 164px; }
+    .workspace.editing .solo-buttons { flex: 0 1 auto; }
+    .time-error { width: 100%; }
+    #adjustPanel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    #reset { order: -1; }
+    #align { order: 1; }
     .app-toast:not(.show) { visibility: hidden; }
     #player.expanded {
       display: flex; flex-direction: column; justify-content: safe center; position: fixed; inset: 0;
@@ -591,124 +626,224 @@
     #player.expanded > * { flex-shrink: 0; }
     html:has(#player.expanded) { overflow: hidden; }
 
-    @container (max-width: 320px) {
-      .slot-head { gap: 5px; }
-      .file-name, .source-time { font-size: 12px; }
-      .solo-buttons { gap: 5px; grid-template-columns: 44px 1fr 1fr; }
-      .solo-buttons .button { gap: 3px; font-size: 12px; }
+    @container (max-width: 385px) {
+      .workspace.editing .solo { gap: 8px; }
+      .workspace.editing .solo-buttons { gap: 4px; }
+      .workspace.editing .solo-buttons .button { padding-inline: 7px; }
+      .workspace.editing .solo-bar { flex-basis: 132px; gap: 8px; }
+      .slot-head { gap: 1px; }
+      .file-name, .clock { font-size: 13px; }
+      .clock { padding-inline: 4px; }
     }
-    @container (max-width: 235px) {
+    @container (max-width: 278px) {
+      .workspace.editing .solo-bar, .workspace.editing .solo-buttons { flex: 1 0 100%; }
+    }
+    @container (max-width: 252px) {
       .file-name { display: none; }
-      .slot-head { gap: 3px; justify-content: space-between; }
-      .slot-head .slot-id { flex-basis: 20px; height: 21px; font-size: 12px; }
-      .slot-head .source-time { font-size: 11px; }
-      .slot-head .audible { position: absolute; top: 49px; left: 5px; z-index: 1; padding: 3px; border-radius: 4px; color: white; background: #101714ce; pointer-events: none; }
-      .solo-buttons { grid-template-columns: repeat(2, minmax(0,1fr)); }
-      .solo-buttons [data-solo] { grid-column: 1/-1; }
-      .solo-buttons [data-step] .icon { display: none; }
+      .slot-head { justify-content: space-between; }
+      .slot-head .slot-id { padding: 0; font-size: 13px; }
+      .slot-head .clock { padding: 0; font-size: 12px; }
+      .slot-head .clock i { display: none; }
+      .slot-head:has(.speaker:not([hidden])) .slot-id { display: none; }
+      .slot-head .speaker { order: -1; gap: 3px; }
+      .slot-head .speaker::before { content: attr(data-letter); font-size: 12px; font-weight: 700; }
+      .slot-head .time-input { width: 101px; }
+      .slot-head .time-input.long { width: 118px; }
+      .solo-buttons { gap: 4px; }
+      .workspace.editing .solo-buttons .button { padding-inline: 1px; font-size: 12px; }
+      .solo-bar { gap: 6px; }
+    }
+    @container (max-width: 174px) {
+      .editing .slot-head .app-popover { display: none; }
+      .slot-head .clock { font-size: 11px; }
+      .slot-head:has(.long) { flex-wrap: wrap; }
+      .slot-head:has(.long) .clock { order: 2; flex: 1 0 100%; }
+      .slot-head .time-input { font-size: 16px; padding-inline: 2px; }
+    }
+    @media (max-width: 1080px) {
+      .controls:has(.cue-controls:not([hidden])) .cue-controls { order: 1; flex-basis: 100%; justify-content: center; }
     }
     @media (max-width: 820px), (pointer: coarse) {
       .drop-hint { display: none; }
       .media-fallback, .workspace .button.media-fallback { display: inline-flex; }
       .segments input + span { min-height: 44px; min-width: 44px; }
-      .batch { gap: 7px; }
-      .slot-picker .file-buttons { flex-direction: column; }
-      .slot-picker { gap: 6px; }
+      .batch { gap: 8px; border-style: solid; border-color: var(--line); }
       .media-stage { padding: 12px 5px; }
-    }
-    @media (max-width: 920px) {
-      .controls { align-items: stretch; }
-      .play-group { flex: 1 1 auto; }
-      .play-group .button { flex: 1 1 auto; }
-      .play-settings { gap: 10px; justify-content: space-between; }
-      .controls:has(#backToCue:not([hidden])) .play-settings { flex: 1 1 100%; }
-      .controls:has(#backToCue:not([hidden])) .play-settings .audio { margin-left: auto; }
+      .speed select { font-size: 16px; }
+      .speed > span { display: none; }
+      .slot-picker .file-buttons { flex-direction: column; }
     }
     @media (max-width: 920px), (max-height: 570px) {
-      /* Keep Undo away from the seek bar and the repeat controls on short screens. */
+      /* Keep Undo next to the layout controls without covering the media. */
       .workspace .app-toast {
-        top: calc(5px + env(safe-area-inset-top)); bottom: auto; left: 10px; right: auto;
-        max-width: min(420px, calc(100vw - 124px)); padding: 2px 6px 2px 10px; gap: 4px;
+        display: none; position: static; transform: none; border: 0; padding: 0; gap: 4px;
+        background: transparent; box-shadow: none; transition: none;
       }
+      .workspace .app-toast.show { display: flex; margin-inline: auto; }
+      .workspace .app-toast-action { flex: none; color: var(--accent); background: var(--accent-soft); }
       .workspace .app-toast-message { font-size: 12px; }
+      .workspace .app-toast-action .icon { display: none; }
     }
-    @media (max-width: 680px) {
+    @media (max-width: 920px) {
+      .workspace .app-toast-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .app-toast.show + .views { margin-left: 0; }
+    }
+    @media (max-width: 390px) {
+      .workspace .app-toast-action { padding-inline: 4px; min-width: 44px; }
+    }
+    @media (max-width: 350px) {
+      .workspace .app-toast-action { font-size: 0; }
+      .workspace .app-toast-action .icon { display: inline; width: 20px; height: 20px; }
+    }
+    @media (min-width: 921px) and (min-height: 571px) {
+      .app-toast-action .icon { display: none; }
+    }
+    @media (max-width: 740px) {
       .main { padding: 12px 10px calc(16px + env(safe-area-inset-bottom)); }
       .page-intro { padding: 0 4px 12px; }
-      .page-intro p { font-size: 12px; }
+      .page-intro p { font-size: 13px; }
       .workspace { --gap: 10px; padding: 10px; border-radius: 14px; }
       .workspace .button { gap: 6px; padding: 7px 10px; font-size: 13px; }
       .workspace .views .button { padding: 0; min-width: 44px; }
       .views .button span { display: none; }
       .view-options { margin: 0 0 4px; flex-wrap: wrap; }
       .views { margin-left: auto; gap: 0; }
+      .workspace .views #endSample .icon { width: 18px; height: 18px; }
       .segments input + span { padding: 3px 8px; gap: 4px; font-size: 12px; }
       .slot-head { margin-bottom: 1px; }
       .pair:not([data-placement="row"]) { grid-template-columns: minmax(0,1fr); }
-      .slot-picker .file-buttons { flex-direction: row; }
-      .slot-picker .film { width: 62px; margin: 0; }
-      .media-stage { min-height: 143px; }
-      .batch { padding: 4px 0 6px; flex-direction: column; }
-      .batch .file-buttons { justify-content: center; }
-      .hint { font-size: 12px; }
-      .timeline { margin: 12px 0 0; }
-      .controls { gap: 9px; }
-      .play-settings { flex: 1 1 100%; }
-      .play-group { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
-      #play { grid-column: 1/-1; min-width: 0; }
-      .play-group .button { padding-inline: 4px; }
+      .slot-picker .file-buttons { gap: 0; }
+      .media-stage { min-height: 150px; }
+      .slot[data-state="ready"] .media-stage { min-height: 0; }
+      .batch { padding: 32px 0 24px; border: 0; }
+      .batch #pickVideos { width: min(100%, 230px); }
+      #sample { margin-top: 0; width: 100%; padding: 16px 0 8px; border-top: 1px solid var(--line); border-radius: 0; gap: 12px; }
+      .sample-image { width: min(42%, 170px); }
+      .sample-action { font-size: 13px; }
+      .timeline { padding: 10px 0 2px; }
       .timeline-head { font-size: 12px; }
-      .speed select { padding: 0 4px; font-size: 16px; }
-      .other-controls { margin-top: 8px; padding-top: 5px; justify-content: space-between; gap: 0; }
-      .other-controls .button { padding-inline: 5px; }
-      .other-controls > .button:first-child { margin-left: 0; }
-      #loopPanel .loop-row { display: grid; grid-template-columns: 1fr 1fr; }
-      #loopPanel .button { flex-wrap: wrap; padding-inline: 5px; }
-      #loopPanel .button .time { flex-basis: 100%; }
-      .adjust-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-      #align { grid-column: 1/-1; }
+      .controls { gap: 8px; }
+      .play-group, .other-controls, .cue-controls { width: 100%; }
+      #play { flex: 1; min-width: 0; }
+      .controls .speed { margin-left: 6px; }
+      .speed select { padding: 0 4px; min-width: 72px; }
+      .other-controls .button, .cue-controls .button { padding-inline: 4px; flex: 1; }
+      .other-controls #loopOptions { flex: 1.1; }
+      .controls:has(.cue-controls:not([hidden])) .cue-controls { order: 0; }
+      #loopPanel .loop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+      #loopPanel .button { flex-wrap: wrap; padding-inline: 5px; min-width: 0; }
+      #loopPanel .button:not(#clearLoop) { display: grid; grid-template-columns: auto auto; column-gap: 6px; row-gap: 1px; }
+      #loopPanel .button .time { grid-column: 1 / -1; }
+      .adjust-actions { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
       .adjust-actions .button { padding-inline: 4px; }
+      #align { grid-column: 1/-1; order: -2; }
       #adjustPanel { padding-top: 10px; margin-top: 12px; }
       .slot-picker .button { padding-inline: 7px; }
     }
-    @media (max-width: 460px) {
+    /* On phones, edit the loop in the same space as the secondary tools.
+       The videos, playback controls and timeline remain in place. */
+    .loop-done { display: none; }
+    @media (max-width: 740px) and (min-height: 511px), (max-width: 540px) {
+      .workspace { --compact: 1; }
+      .choosing-loop {
+        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px;
+      }
+      .choosing-loop :is(.controls, .other-controls, #loopPanel, .loop-row) { display: contents; }
+      .choosing-loop :is(.cue-controls, #adjust) { display: none; }
+      .choosing-loop :is(.timeline, .play-group, #loopHint) { grid-column: 1/-1; }
+      .choosing-loop .timeline { padding-bottom: 0; margin-bottom: -4px; }
+      .choosing-loop :is(#loopIn, #loopOut) { grid-column: span 3; grid-row: 3; }
+      .choosing-loop #loopPanel :is(#loopIn, #loopOut) { min-height: 48px; padding-block: 3px; }
+      .choosing-loop #loopOptions { grid-column: 5/7; grid-row: 4; font-size: 13px; }
+      .choosing-loop #loopOptions > :not(.loop-done) { display: none; }
+      .choosing-loop #loopOptions .loop-done { display: inline; }
+      .choosing-loop .loop-switch { grid-column: 1/3; grid-row: 4; padding: 0; gap: 4px; justify-content: center; }
+      .choosing-loop #clearLoop { grid-column: 3/5; grid-row: 4; }
+      .choosing-loop #loopHint { margin: 0; grid-row: 5; }
+      .choosing-loop #clearLoop .icon { display: none; }
+    }
+    @media (max-width: 540px) {
       .app-header { position: static; }
       .view-options .segments input + span { padding-inline: 6px; }
-      .speed { gap: 5px; }
-      .play-group .button, .other-controls .button, .adjust-actions .button { font-size: 12px; gap: 4px; }
-      .play-group #play { font-size: 14px; }
-      .workspace .button svg, .segments .icon { width: 16px; height: 16px; flex-basis: 16px; }
-      .slot-head .file-name { font-size: 13px; }
-      .workspace .solo-buttons .button { padding-inline: 2px; }
       .main:has(.workspace.has-pair) { padding-top: 6px; }
       .main:has(.workspace.has-pair) .page-intro { display: none; }
     }
-    @media (max-width: 390px) {
-      .workspace .speed > span, .other-controls #activeLoop:not([hidden]) + i { display: none; }
+    @media (max-width: 540px) and (max-height: 705px) {
+      .workspace.has-pair { --compact-height: 1; }
+      .workspace.has-pair .timeline { display: flex; align-items: center; gap: 8px; padding-block: 0; }
+      .workspace.has-pair .timeline-head { display: contents; }
+      .workspace.has-pair .timeline .rail { flex: 1; min-width: 0; }
+      .workspace.has-pair .relative { order: 1; justify-content: flex-end; min-width: 7.5em; }
+      .workspace.has-pair .relative:not([hidden]) .icon { display: none; }
+      .workspace.has-pair .timeline:has(.relative:not([hidden])) #total,
+      .workspace.has-pair .timeline:has(.relative:not([hidden])) .time-separator { display: none; }
+    }
+    @media (max-width: 480px) {
       .view-options .segments [data-icon] span { display: none; }
+    }
+    @media (max-width: 420px) {
       .view-options .segments .icon { width: 19px; height: 19px; }
-      .workspace .speed select { min-width: 72px; }
-      .workspace .batch .button { padding-inline: 6px; font-size: 12px; }
       .workspace .segments input + span { padding-inline: 6px; }
-      #reset .icon { display: none; }
-      .workspace .audio .icon { width: 14px; height: 14px; }
-      .play-group .button:not(#play) .icon { display: none; }
+      .other-controls #activeLoop:not([hidden]) + i { display: none; }
+      .play-group, .cue-controls .button, .other-controls .button { gap: 4px; }
+      .cue-controls .button { font-size: 12px; }
+      .controls .speed { margin-left: 2px; }
+    }
+    @media (max-width: 385px) {
+      #player > #endSample { display: flex; width: 100%; margin-top: 4px; }
+    }
+    @media (max-width: 355px) {
+      .workspace { padding: 8px; --gap: 8px; }
+      .cue-controls .button .icon, .other-controls i, #reset .icon { display: none; }
+      .workspace .other-controls .button { font-size: 12px; }
+      .play-group { gap: 0; }
+      .workspace .play-group #play { padding-inline: 5px; font-size: 13px; }
+      .speed select { min-width: 0; }
+      .view-options .segments input + span { padding-inline: 3px; }
+      .sample-action { font-size: 12px; gap: 4px; }
     }
     @media (max-height: 510px) and (orientation: landscape) {
+      .app-header { position: static; }
       .main { padding: 6px 12px; }
-      .main:has(.workspace.has-pair) .page-intro { display: none; }
-      .workspace { padding: 8px 12px; --gap: 10px; }
-      .view-options { margin: 0; }
-      .slot-head { margin: 0; }
-      .timeline { margin: 6px 0 0; }
+      .main:has(#pair:not([hidden])) .page-intro { display: none; }
+      .workspace { padding: 8px 12px; --gap: 10px; --short-landscape: 1; }
+      .view-options, .slot-head { margin: 0; }
+      .timeline { padding: 4px 0 0; }
       .timeline-head { font-size: 12px; }
-      .controls { gap: 8px; }
-      .play-group { width: auto; display: flex; flex: 1 1 auto; }
-      .controls .play-settings, .controls:has(#backToCue:not([hidden])) .play-settings { flex: 0 1 auto; }
-      .speed > span, .play-group .button:not(#play) .icon { display: none; }
-      .segments input + span { padding-inline: 8px; }
-      .workspace .play-group .button { padding-inline: 6px; min-width: 0; }
-      .other-controls { margin-top: 6px; padding-top: 4px; }
+      .controls { gap: 6px; }
+      .speed > span { display: none; }
+      .segments input + span { padding-inline: 6px; }
+      .workspace .play-group .button { padding-inline: 4px; min-width: 0; }
+      .workspace .play-group #play { min-width: 100px; }
+      .other-controls, .play-group { width: auto; gap: 4px; }
+      .other-controls .button, .other-controls #loopOptions { flex: none; }
+      .controls:has(.cue-controls:not([hidden])) .cue-controls { order: 1; }
+      .cue-controls .button { flex: none; }
+    }
+
+    @media (min-width: 541px) and (max-height: 510px) and (orientation: landscape) {
+      .view-options .segments { padding-block: 0; }
+      .view-options .button { min-width: 44px; padding-inline: 8px; }
+      .timeline { display: flex; align-items: center; gap: 14px; padding: 0; }
+      .timeline-head { display: contents; }
+      .timeline .rail { flex: 1; min-width: 0; }
+      .relative { order: 1; }
+      .play-group { gap: 4px; }
+      .workspace .controls .other-controls .button { font-size: 12px; padding-inline: 6px; }
+      .workspace .views .button span { display: none; }
+      .workspace.editing .solo { margin-top: 3px; }
+      #adjustPanel { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin: 6px 0 0; padding-top: 4px; }
+      #adjustPanel .hint { font-size: 12px; }
+      .adjust-actions { display: flex; justify-content: flex-end; flex-wrap: nowrap; }
+      .workspace .adjust-actions .button { font-size: 12px; padding-inline: 6px; white-space: nowrap; }
+      #align { order: 1; }
+    }
+    @media (max-width: 610px) and (max-height: 510px) and (orientation: landscape) {
+      .other-controls .button > .icon { display: none; }
+      .workspace.editing .solo { gap: 4px; }
+      .workspace.editing .solo-bar { flex: 1 1 110px; gap: 4px; }
+      .workspace.editing .solo-buttons { flex: 0 1 auto; }
+      .workspace.editing .solo-buttons .button { min-width: 44px; font-size: 12px; padding-inline: 3px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -751,6 +886,7 @@
         <symbol id="ic-file" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
         <symbol id="ic-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1.6 1.6 0 0 1 2.4-1.4l13.3 8a1.6 1.6 0 0 1 0 2.8l-13.3 8A1.6 1.6 0 0 1 5 20Z"/></symbol>
         <symbol id="ic-pause" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14M16.5 5v14"/></symbol>
+        <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6m-6-6h12a5 5 0 0 1 0 10h-3"/></symbol>
         <symbol id="ic-earlier" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 9M3 3v6h6m3-2v5l3 2"/></symbol>
         <symbol id="ic-anchor" viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
         <symbol id="ic-align" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
@@ -765,8 +901,9 @@
         <symbol id="ic-mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
         <symbol id="ic-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
         <symbol id="ic-remove" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-        <symbol id="ic-left" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
-        <symbol id="ic-right" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7L5 19Z"/></symbol>
+        <symbol id="ic-back" viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 0 8M4 3v6h6"/><path stroke-width="2.1" d="m10 11 2-1.5v7"/></symbol>
+        <symbol id="ic-forward" viewBox="0 0 24 24"><path d="M20 9a9 9 0 1 0 0 8m0-14v6h-6"/><path stroke-width="2.1" d="m10 11 2-1.5v7"/></symbol>
+        <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="M4 15 16 3l5 5-12 12-6 1zM13 6l5 5"/></symbol>
         <symbol id="ic-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
         <symbol id="ic-start" viewBox="0 0 24 24"><path d="M13 4H6v16h7m-3-8h11"/></symbol>
         <symbol id="ic-end" viewBox="0 0 24 24"><path d="M11 4h7v16h-7M3 12h11"/></symbol>
@@ -778,29 +915,25 @@
         <div class="slot-head">
           <span class="slot-id"></span>
           <bdi class="file-name"></bdi>
-          <span class="audible" data-icon="volume" hidden></span>
-          <span class="time source-time"></span>
+          <button type="button" class="clock time" hidden><span class="source-time"></span><i data-icon="pencil"></i></button>
+          <input class="time-input time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" hidden>
+          <button type="button" class="button quiet square speaker" data-icon="mute" hidden></button>
           <div class="app-popover" hidden>
             <button type="button" class="button quiet square" data-icon="more" aria-expanded="false" data-popover-trigger></button>
             <div class="app-popover-panel" data-popover-panel hidden>
               <button type="button" class="button quiet" data-icon="file" data-pick><span data-i18n="replace"></span></button>
-              <button type="button" class="button quiet media-fallback" data-fallback><span data-i18n="chooseFiles"></span></button>
+              <button type="button" class="button quiet media-fallback" data-icon="file" data-fallback><span data-i18n="chooseFiles"></span></button>
+              <button type="button" class="button quiet" data-icon="add" data-replace-both><span data-i18n="replaceBoth"></span></button>
+              <button type="button" class="button quiet media-fallback" data-icon="file" data-files-both><span data-i18n="replaceBothFiles"></span></button>
               <button type="button" class="button quiet danger" data-icon="remove" data-remove><span data-i18n="remove"></span></button>
             </div>
           </div>
         </div>
         <div class="media-stage">
           <div class="slot-picker">
-            <svg class="film" viewBox="0 0 112 78" fill="none" aria-hidden="true">
-              <rect x="19" y="10" width="84" height="55" rx="9" transform="rotate(8 61 38)" fill="currentColor" fill-opacity=".12"/>
-              <rect x="8" y="13" width="86" height="56" rx="9" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
-              <path d="M18 45q16-15 30-1t36-8v20a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4Z" fill="currentColor" fill-opacity=".14"/>
-              <path d="M18 29h6m54 0h6M18 54h6m54 0h6" stroke="currentColor" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
-              <path d="M44 31a2 2 0 0 1 3-1.7l16 10a2 2 0 0 1 0 3.4l-16 10a2 2 0 0 1-3-1.7Z" fill="currentColor"/>
-            </svg>
             <div class="slot-feedback" role="status"></div>
             <div class="file-buttons">
-              <button type="button" class="button secondary" data-pick></button>
+              <button type="button" class="button primary" data-pick data-icon="add"><span></span></button>
               <button type="button" class="button quiet media-fallback" data-fallback><span data-i18n="chooseFiles"></span></button>
             </div>
             <span class="drop-hint" data-icon="drop"><span data-i18n="dropOne"></span></span>
@@ -809,27 +942,34 @@
         <input type="file" accept="video/*" data-media hidden>
         <input type="file" data-unrestricted hidden>
         <div class="solo" hidden>
-          <input class="seek" type="range" min="0" max="1" step="0.001" value="0">
-          <div class="solo-buttons">
-            <button type="button" class="button secondary" data-solo data-icon="play"></button>
-            <button type="button" class="button" data-step="-0.05" data-icon="left"><span data-i18n="stepBack"></span></button>
-            <button type="button" class="button" data-step="0.05" data-icon="right"><span data-i18n="stepNext"></span></button>
+          <div class="solo-bar">
+            <button type="button" class="button secondary square" data-solo data-icon="play"></button>
+            <input class="seek" type="range" min="0" max="1" step="0.001" value="0">
           </div>
+          <div class="solo-buttons">
+            <button type="button" class="button" data-step="-0.05"><span data-i18n="stepBack"></span></button>
+            <button type="button" class="button" data-step="0.05"><span data-i18n="stepNext"></span></button>
+          </div>
+          <p class="time-error error" role="status" hidden></p>
         </div>
       </section>
     </template>
 
     <section id="player" class="workspace" data-i18n-aria-label="player">
-      <div class="batch" id="pairPicker" data-drop>
-        <div class="file-buttons">
+      <div id="pairPicker">
+        <div class="batch" data-drop>
+          <span class="drop-hint" data-icon="drop"><span data-i18n="dropPair"></span></span>
           <button type="button" class="button primary" id="pickVideos" data-icon="add"><span data-i18n="choose"></span></button>
-          <button type="button" class="button secondary media-fallback" id="pickFiles" data-icon="file"><span data-i18n="chooseFiles"></span></button>
+          <span class="hint" data-i18n="twoAtOnce"></span>
+          <button type="button" class="button quiet media-fallback" id="pickFiles" data-icon="file"><span data-i18n="chooseFiles"></span></button>
         </div>
-        <span class="drop-hint" data-icon="drop"><span data-i18n="dropPair"></span></span>
-        <span class="media-fallback hint" data-i18n="twoAtOnce"></span>
-        <input type="file" id="videoInput" multiple accept="video/*" hidden>
-        <input type="file" id="fileInput" multiple hidden>
+        <button type="button" id="sample">
+          <span class="sample-image"><img alt="" width="512" height="144"></span>
+          <span class="sample-action" data-icon="play"><span data-i18n="trySample"></span></span>
+        </button>
       </div>
+      <input type="file" id="videoInput" multiple accept="video/*" hidden>
+      <input type="file" id="fileInput" multiple hidden>
       <div id="viewOptions" class="view-options" hidden>
         <div class="segments" role="radiogroup" data-i18n-aria-label="layout">
           <label><input type="radio" name="layout" value="auto" checked><span data-i18n="auto"></span></label>
@@ -837,11 +977,12 @@
           <label><input type="radio" name="layout" value="column" data-i18n-aria-label="column" data-i18n-title="column"><span data-icon="column"><span data-i18n="column"></span></span></label>
         </div>
         <div class="views">
+          <button type="button" class="button quiet" id="endSample" data-icon="remove" data-i18n-title="endSample" data-i18n-aria-label="endSample" hidden><span data-i18n="endSample"></span></button>
           <button type="button" class="button quiet" id="swap" data-icon="swap" data-i18n-aria-label="swap" data-i18n-title="swap"><span data-i18n="swap"></span></button>
           <button type="button" class="button quiet" id="fullscreen" aria-pressed="false" data-icon="full"><span></span></button>
         </div>
       </div>
-      <div class="pair" id="pair"></div>
+      <div class="pair" id="pair" hidden></div>
       <div class="notice" id="notice" hidden>
         <span id="noticeText" role="status" aria-live="polite"></span>
         <button type="button" id="retryMuted" class="button" data-icon="mute" hidden><span data-i18n="retryMuted"></span></button>
@@ -850,7 +991,7 @@
       <div id="transport" hidden>
         <div class="timeline">
           <div class="timeline-head">
-            <span class="elapsed time"><span id="elapsed"></span> / <span id="total"></span></span>
+            <span class="elapsed time"><span id="elapsed"></span><span class="time-separator"> / </span><span id="total"></span></span>
             <span class="relative" id="relative" data-icon="anchor" hidden><span></span></span>
           </div>
           <div class="rail">
@@ -860,11 +1001,9 @@
         </div>
         <div class="controls">
           <div class="play-group">
+            <button type="button" class="button quiet square skip" id="back" data-icon="back" data-i18n-aria-label="back" data-i18n-title="back"></button>
             <button type="button" class="button primary" id="play" data-icon="play" disabled><span></span></button>
-            <button type="button" class="button" id="preroll" data-icon="earlier" hidden><span></span></button>
-            <button type="button" class="button" id="backToCue" data-icon="anchor" hidden><span data-i18n="backToCue"></span></button>
-          </div>
-          <div class="play-settings">
+            <button type="button" class="button quiet square skip" id="forward" data-icon="forward" data-i18n-aria-label="forward" data-i18n-title="forward"></button>
             <label class="speed"><span data-i18n="speed"></span>
               <select id="speed" data-i18n-aria-label="speed">
                 <option value="0.25">0.25×</option>
@@ -873,27 +1012,26 @@
                 <option value="2">2×</option>
               </select>
             </label>
-            <div class="segments audio" role="radiogroup" data-i18n-aria-label="audio">
-              <label><input type="radio" name="audio" value="A" data-i18n-aria-label="audioA" checked><span data-icon="volume">A</span></label>
-              <label><input type="radio" name="audio" value="B" data-i18n-aria-label="audioB"><span data-icon="volume">B</span></label>
-              <label><input type="radio" name="audio" value="mute"><span data-icon="mute"><span data-i18n="mute"></span></span></label>
+          </div>
+          <div class="cue-controls" hidden>
+            <button type="button" class="button quiet" id="preroll" data-icon="earlier" hidden><span></span></button>
+            <button type="button" class="button quiet" id="backToCue" data-icon="anchor" hidden><span data-i18n="backToCue"></span></button>
+          </div>
+          <div class="other-controls">
+            <button type="button" class="button" id="adjust" data-icon="align" disabled><span data-i18n="adjust"></span></button>
+            <button type="button" class="button" id="loopOptions" data-icon="repeat" aria-expanded="false" aria-controls="loopPanel" disabled>
+              <span data-i18n="loop"></span><span id="activeLoop" hidden></span><i data-icon="down"></i><span class="loop-done" data-i18n="done"></span>
+            </button>
+          </div>
+          <div id="loopPanel" hidden>
+            <div class="loop-row">
+              <button type="button" id="loopIn" class="button" data-icon="start"><span data-i18n="loopIn"></span><span class="time"></span></button>
+              <button type="button" id="loopOut" class="button" data-icon="end"><span data-i18n="loopOut"></span><span class="time"></span></button>
+              <label class="loop-switch"><input type="checkbox" id="loopEnabled" disabled><span data-i18n="enableLoop"></span></label>
+              <button type="button" id="clearLoop" class="button quiet" data-icon="remove"><span data-i18n="clearLoop"></span></button>
             </div>
+            <p class="hint" role="status" id="loopHint"></p>
           </div>
-        </div>
-        <div class="other-controls">
-          <button type="button" class="button quiet" id="adjust" data-icon="align" disabled><span data-i18n="adjust"></span></button>
-          <button type="button" class="button quiet" id="loopOptions" data-icon="repeat" aria-expanded="false" aria-controls="loopPanel" disabled>
-            <span data-i18n="loop"></span><span id="activeLoop" hidden></span><i data-icon="down"></i>
-          </button>
-        </div>
-        <div id="loopPanel" hidden>
-          <div class="loop-row">
-            <button type="button" id="loopIn" class="button" data-icon="start"><span data-i18n="loopIn"></span><span class="time"></span></button>
-            <button type="button" id="loopOut" class="button" data-icon="end"><span data-i18n="loopOut"></span><span class="time"></span></button>
-            <label class="loop-switch"><input type="checkbox" id="loopEnabled" disabled><span data-i18n="enableLoop"></span></label>
-            <button type="button" id="clearLoop" class="button quiet" data-icon="remove"><span data-i18n="clearLoop"></span></button>
-          </div>
-          <p class="hint" role="status" id="loopHint"></p>
         </div>
       </div>
       <div id="adjustPanel" hidden>
@@ -954,6 +1092,7 @@
         <li data-i18n="helpStep1"></li>
         <li data-i18n="helpStep2"></li>
         <li data-i18n="helpStep3"></li>
+        <li data-i18n="helpLayout"></li>
       </ol>
       <h3 data-i18n="helpAlignTitle"></h3>
       <ol>
@@ -1108,12 +1247,12 @@
       const translations = {
         "ja": {
           "player": "動画の比較",
-          "choose": "動画を選択",
+          "choose": "動画を選ぶ",
           "chooseFiles": "ファイルから選択",
-          "twoAtOnce": "2本まとめて選べます",
-          "dropPair": "2本まとめて選択、またはここにドロップ",
+          "twoAtOnce": "2本まとめて、または1本ずつ選べます",
+          "dropPair": "動画をここにドロップ",
           "dropOne": "ここに1本ドロップ",
-          "chooseOne": "動画{slot}を選択",
+          "chooseOne": "もう1本を選ぶ",
           "chooseFrom": "動画{slot}をファイルから選択",
           "slotName": "動画{slot}",
           "actions": "動画{slot}の操作",
@@ -1126,14 +1265,13 @@
           "onlyOne": "各枠に入れられる動画は1本です。",
           "onlyTwo": "動画は2本まで選択できます。",
           "ready": "2本の動画を再生できます",
-          "firstReady": "もう1本の動画を選ぶと同時に再生できます。",
           "layout": "動画の配置",
           "auto": "自動",
           "row": "左右",
           "column": "上下",
-          "swap": "表示順を入れ替え",
+          "swap": "入れ替え",
           "full": "全画面",
-          "exit": "元に戻す",
+          "exit": "全画面を終了",
           "commonBar": "2本の共通再生位置",
           "position": "動画{slot}の再生位置",
           "originalTime": "動画{slot}の再生位置 {now} / {duration}",
@@ -1148,25 +1286,22 @@
           "nudgeNext": "動画{slot}を0.05秒進める",
           "speed": "速度",
           "unsupportedRate": "この速度は使えません。1倍速に戻しました。",
-          "audio": "音声",
-          "audioA": "動画Aの音声",
-          "audioB": "動画Bの音声",
           "mute": "消音",
           "audible": "動画{slot}の音声を選択中",
           "adjust": "位置合わせ",
-          "adjustHint": "2本を同じ瞬間で止めて、「ここでそろえる」を押してください。",
-          "adjustEnd": "動画の末尾です。少し前に戻してください。",
-          "adjustPause": "再生中の動画を止めてから、位置をそろえてください。",
+          "adjustHint": "そろえたい場面で、1本ずつ止めます。",
+          "adjustEnd": "動画{slot}が末尾です。少し戻してください。",
+          "adjustPause": "再生中の動画を止めると、位置をそろえられます。",
           "align": "ここでそろえる",
           "cancel": "キャンセル",
-          "reset": "先頭同士に戻す",
+          "reset": "両方を先頭に戻す",
           "preroll": "{seconds}秒前から再生",
           "backToCue": "基準に戻る",
-          "cue": "基準の瞬間",
+          "cue": "基準",
           "before": "基準の{seconds}秒前",
           "after": "基準の{seconds}秒後",
-          "aligned": "2本の位置をそろえました",
-          "resetDone": "先頭同士に戻しました",
+          "aligned": "位置をそろえました",
+          "resetDone": "両方を先頭に戻しました",
           "undo": "元に戻す",
           "undone": "直前の設定に戻しました",
           "loop": "区間リピート",
@@ -1175,12 +1310,12 @@
           "enableLoop": "繰り返す",
           "clearLoop": "区間を解除",
           "on": "オン",
-          "loopHint": "共通バーを動かして、繰り返したい区間の始まりと終わりを指定します。",
-          "needEnd": "終了位置で「ここまで」を押してください。",
-          "needStart": "開始位置で「ここから」を押してください。",
-          "loopInvalid": "終了位置は開始位置より0.3秒以上後にしてください。",
-          "loopReady": "「繰り返す」をオンにすると、この区間をリピートします。",
-          "loopLength": "区間の長さ {seconds}秒",
+          "loopHint": "開始位置で「ここから」を押します。",
+          "needEnd": "終了位置で「ここまで」を押します。",
+          "needStart": "開始位置で「ここから」を押します。",
+          "loopInvalid": "終了は開始より0.3秒以上後にしてください。",
+          "loopReady": "「繰り返す」で同じ区間に戻れます。",
+          "loopLength": "区間の長さ　{seconds}秒",
           "waiting": "動画{slot}の読み込み待ちです。",
           "syncing": "2本の位置を合わせています…",
           "playFailed": "動画{slot}を再生できませんでした。もう一度再生するか、別の動画をお試しください。",
@@ -1199,32 +1334,47 @@
           "builtAt": "生成日時",
           "licenseTextTitle": "ライセンス全文",
           "thirdPartyTitle": "使用ライブラリ・ライセンス",
-          "helpBasicsTitle": "動画を並べて見る",
-          "helpStep1": "端末の動画を2本まとめて選ぶか、AとBに1本ずつ入れます。スマホで動画が見つからないときは「ファイルから選択」を使います。",
-          "helpStep2": "「同時再生」を押します。共通バーで2本を一緒に移動できます。速度は共通で、音声はA・B・消音から選びます。",
-          "helpStep3": "配置は自動、左右、上下から選べます。表示順を入れ替えてもA・Bの割り当ては変わりません。各動画の「…」で選び直しや取り外しができます。",
+          "helpBasicsTitle": "再生と音声",
+          "helpStep1": "動画を2本選びます。スマホで見つからないときは「ファイルから選択」を使います。",
+          "helpStep2": "「同時再生」か映像を押すと、2本が一緒に動きます。もう一度押すと止まります。丸い矢印で1秒ずつ戻したり進めたりできます。",
+          "helpStep3": "聞きたい方のスピーカーを押します。もう一度押すと消音になります。動画の変更や取り外しは各動画の「…」からできます。",
           "helpAlignTitle": "撮り始めが違うとき",
-          "helpAlign1": "「位置合わせ」を押し、ボールが床に触れる瞬間など、同じ出来事で各動画を止めます。±0.05秒で微調整できます。",
-          "helpAlign2": "「ここでそろえる」で2本の基準を記録します。「2秒前から再生」で直前から見直せます。手前が短い場合は戻れる秒数を表示します。",
-          "helpAlign3": "共通バーは両方の映像がある範囲です。片方が終わると両方止まります。続きは「位置合わせ」で個別に見られます。「先頭同士に戻す」で同期位置と区間を解除します。",
-          "helpLoop": "「ここから」「ここまで」で0.3秒以上の区間を指定し、「繰り返す」をオンにします。区間の外に移動するとリピートがオフになります。",
+          "helpAlign1": "「位置合わせ」を開き、ボールが床に触れるところなど、同じ瞬間で1本ずつ止めます。0.05秒ずつ動かすボタンは長押しもできます。",
+          "helpAlign2": "時刻が分かれば、動画の上の数字を押して「12.4」や「1:02.5」と入力できます。「ここでそろえる」を押すと、そこが基準になります。",
+          "helpAlign3": "「2秒前から再生」で少し前から見直せます。「両方を先頭に戻す」で基準とリピート区間を解除できます。",
+          "helpLoop": "「ここから」「ここまで」で0.3秒以上の区間を指定すると、リピートがオンになります。区間の外へ移動するとオフになり、「繰り返す」で同じ区間に戻れます。",
           "keys": "キーボード",
-          "helpKeys": "スペースで同時再生・停止、左右キーで1秒移動、Escでメニューを閉じるか、位置合わせや全画面を終了します。操作部にフォーカスがある場合はその操作を優先します。",
+          "helpKeys": "スペースで再生・停止、左右キーで1秒移動。位置合わせ中は各バーの左右キーで0.05秒ずつ移動します。「元に戻す」が出ている間はCtrl+Z（Macは⌘Z）で取り消せます。Escでメニューを閉じるか、位置合わせや全画面を終了します。",
           "helpPrivacyTitle": "プライバシーと保存",
           "helpPrivacyBody": "動画とファイル名は端末から送信されず、元の動画も変わりません。保存するのは表示言語だけです。再読み込みで動画の選択と設定が消えます。動画の変更や取り外しで基準と区間も消えます。",
           "helpNotesTitle": "形式と再生の制約",
           "helpFormats": "MP4、MOV、WebMなど、ブラウザーで再生でき、長さが分かり、位置を移動できる動画が対象です。同じ拡張子でも形式によって開けません。",
-          "helpPrecision": "フレーム単位の同期は保証されません。撮影速度や編集が異なる場合は別の場面で合わせ直してください。",
-          "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。タブを離れると再生を停止します。"
+          "helpPrecision": "どちらかが終わると2本とも止まります。続きは「位置合わせ」で1本ずつ確認できます。フレーム単位の同期は保証されません。",
+          "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。タブを離れると再生を停止します。",
+          "trySample": "サンプルで試す",
+          "endSample": "サンプルを閉じる",
+          "replaceBoth": "2本とも選び直す",
+          "replaceBothFiles": "2本ともファイルから選択",
+          "pickPair": "2本選んでください。片方だけ替えるには、その動画の「…」を開きます。",
+          "editTime": "動画{slot}の時刻を指定して位置合わせ",
+          "timeInput": "動画{slot}の時刻（秒または分:秒）",
+          "invalidTime": "00:00.00 から {duration} の間で入力してください。",
+          "back": "1秒戻す",
+          "forward": "1秒進める",
+          "muteSlot": "動画{slot}を消音",
+          "listenSlot": "動画{slot}の音声を聞く",
+          "helpLayout": "配置は自動、左右、上下から選べます。表示を入れ替えても音声は同じ動画から出ます。",
+          "done": "完了",
+          "audioSlot": "動画{slot}の音声"
         },
         "en": {
           "player": "Video comparison",
           "choose": "Choose videos",
           "chooseFiles": "Choose from files",
-          "twoAtOnce": "Select up to two videos",
-          "dropPair": "Select up to two videos or drop them here",
+          "twoAtOnce": "Choose two together or one at a time",
+          "dropPair": "Drop your videos here",
           "dropOne": "Drop one video here",
-          "chooseOne": "Choose video {slot}",
+          "chooseOne": "Add another video",
           "chooseFrom": "Choose video {slot} from files",
           "slotName": "Video {slot}",
           "actions": "Video {slot} options",
@@ -1237,12 +1387,11 @@
           "onlyOne": "Choose one video per slot.",
           "onlyTwo": "Choose up to two videos.",
           "ready": "Both videos are ready",
-          "firstReady": "Choose another video to play both together.",
           "layout": "Layout",
           "auto": "Auto",
           "row": "Side by side",
           "column": "Stacked",
-          "swap": "Swap order",
+          "swap": "Swap",
           "full": "Full screen",
           "exit": "Exit full screen",
           "commonBar": "Shared video timeline",
@@ -1259,15 +1408,12 @@
           "nudgeNext": "Move video {slot} forward 0.05 seconds",
           "speed": "Speed",
           "unsupportedRate": "This speed is unavailable. Switched to 1×.",
-          "audio": "Audio",
-          "audioA": "Video A audio",
-          "audioB": "Video B audio",
           "mute": "Mute",
           "audible": "Video {slot} audio selected",
           "adjust": "Align",
-          "adjustHint": "Pause both videos at the same event, then choose Align here.",
-          "adjustEnd": "One video is at the end. Move it back a little.",
-          "adjustPause": "Pause the playing video to align the two.",
+          "adjustHint": "Pause each video at the same event.",
+          "adjustEnd": "Move video {slot} back from the end.",
+          "adjustPause": "Pause the video to set the sync point.",
           "align": "Align here",
           "cancel": "Cancel",
           "reset": "Match starts",
@@ -1286,12 +1432,12 @@
           "enableLoop": "Repeat",
           "clearLoop": "Clear range",
           "on": "On",
-          "loopHint": "Move the shared timeline to set the start and end of the range.",
-          "needEnd": "Move to the end of the range and choose Set end.",
-          "needStart": "Move to the start of the range and choose Set start.",
+          "loopHint": "Choose Set start where the loop should begin.",
+          "needEnd": "Choose Set end where the loop should finish.",
+          "needStart": "Choose Set start where the loop should begin.",
           "loopInvalid": "Set the end at least 0.3 seconds after the start.",
-          "loopReady": "Turn on Repeat to loop this range.",
-          "loopLength": "Range length {seconds}s",
+          "loopReady": "Choose Repeat to return to this range.",
+          "loopLength": "Loop length {seconds}s",
           "waiting": "Waiting for video {slot} to load.",
           "syncing": "Synchronizing videos…",
           "playFailed": "Video {slot} could not start. Try playing again or choose another video.",
@@ -1310,23 +1456,38 @@
           "builtAt": "Built at",
           "licenseTextTitle": "Full license text",
           "thirdPartyTitle": "Third-party libraries and licenses",
-          "helpBasicsTitle": "Play two videos together",
-          "helpStep1": "Select two videos together or choose one for each slot. On a phone, use Choose from files if a video is missing from your library.",
-          "helpStep2": "Choose Play both. Use the shared timeline to move both videos together. Speed applies to both. Listen to A or B, or mute both.",
-          "helpStep3": "Choose Auto, Side by side or Stacked. Swapping the display order keeps A and B assigned to the same files. Use each video’s … menu to replace or remove it.",
+          "helpBasicsTitle": "Playback and audio",
+          "helpStep1": "Choose two videos. On a phone, try Choose from files if a video is missing.",
+          "helpStep2": "Select Play both or tap either video. Tap again to pause. The curved arrows move both videos by one second.",
+          "helpStep3": "Tap a speaker to hear that video. Tap it again to mute. Use … to replace or remove a video.",
           "helpAlignTitle": "When the recordings start at different times",
-          "helpAlign1": "Choose Align, then pause each video at a common event, such as a ball hitting the floor. Adjust in 0.05-second steps.",
-          "helpAlign2": "Select Align here to set the sync point. Play from 2s before starts just before that moment. The button shows a shorter interval if needed.",
-          "helpAlign3": "The shared timeline covers the overlap. Both stop when either video ends. View the rest in Align. Match starts clears the sync point and loop.",
-          "helpLoop": "Use Set start and Set end to mark at least 0.3 seconds, then turn on Repeat. Seeking outside the range turns it off.",
+          "helpAlign1": "Select Align. Pause each video at the same event, such as a ball hitting the floor. Tap or hold the 0.05 s buttons to fine-tune.",
+          "helpAlign2": "If you know the times, tap the numbers above a video and enter seconds or a time such as 1:02.5. Select Align here to set the sync point.",
+          "helpAlign3": "Use Play from 2s before to review the lead-in. Match starts clears the sync point and loop.",
+          "helpLoop": "Set start and Set end turn on Repeat for a range of at least 0.3 seconds. Moving outside pauses the loop. Select Repeat to use it again.",
           "keys": "Keyboard",
-          "helpKeys": "Space plays or pauses both. Left and Right move one second. Esc closes a menu, cancels alignment or exits full screen. Focused controls keep their usual keys.",
+          "helpKeys": "Space plays or pauses. Left and Right move one second, or 0.05 seconds on an individual slider in Align. While Undo is visible, press Ctrl+Z (⌘Z on Mac) to undo the alignment. Esc closes a menu, cancels alignment or exits full screen.",
           "helpPrivacyTitle": "Privacy and storage",
           "helpPrivacyBody": "Videos and filenames stay on this device. Original files are unchanged. Only the language preference is saved. Reloading clears the session. Replacing or removing a video clears the sync point and loop.",
           "helpNotesTitle": "Formats and playback limits",
           "helpFormats": "Choose seekable local videos with a known duration, such as MP4, MOV or WebM. Support depends on your browser and the codecs in each file.",
-          "helpPrecision": "Frame-perfect synchronization is not guaranteed. Align again at a different event if recording speeds or edits differ.",
-          "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Leaving the tab pauses playback."
+          "helpPrecision": "Both stop when either ends. Watch the rest separately in Align. Frame-perfect sync is not guaranteed.",
+          "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Leaving the tab pauses playback.",
+          "trySample": "Try sample videos",
+          "endSample": "Close sample",
+          "replaceBoth": "Replace both videos",
+          "replaceBothFiles": "Replace both from files",
+          "pickPair": "Choose two videos. To replace just one, use the … menu on that video.",
+          "editTime": "Set the time for video {slot} to align",
+          "timeInput": "Video {slot} time in seconds or minutes:seconds",
+          "invalidTime": "Enter a time from 00:00.00 to {duration}.",
+          "back": "Back 1 second",
+          "forward": "Forward 1 second",
+          "muteSlot": "Mute video {slot}",
+          "listenSlot": "Listen to video {slot}",
+          "helpLayout": "Choose Auto, Side by side or Stacked. Swapping the views keeps the same audio source.",
+          "done": "Done",
+          "audioSlot": "Video {slot} audio"
         }
       };
 
@@ -1551,6 +1712,9 @@
       const speed = $('#speed');
       const toast = $('#appToast');
       const play = $('#play');
+      const sample = $('#sample');
+      const poster = getAsset('sample', 'bounce.webp');
+      sample.querySelector('img').src = 'data:' + poster.mime + ';base64,' + poster.base64;
       const ids = ['A', 'B'];
       const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
       const txt = (key, fields = {}) => translate(key).replace(/\{(\w+)\}/g, (_, name) => fields[name]);
@@ -1565,6 +1729,17 @@
         const hours = Math.floor(total / 360000);
         return (hours ? hours + ':' : '') + two(Math.floor(total / 6000) % 60) + ':' +
           two(Math.floor(total / 100) % 60) + '.' + two(total % 100);
+      }
+      // Seconds, m:ss or h:mm:ss. Decimal keypads can send commas and full-width digits.
+      function parseTime(input, duration) {
+        const value = input.normalize('NFKC').trim().replace(',', '.');
+        if (value === stamp(duration)) return duration;
+        const fields = value.split(':');
+        if (fields.length > 3 || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(fields.at(-1)) ||
+            !fields.slice(0, -1).every(n => /^\d+$/.test(n)) ||
+            fields.slice(1).some(n => Number(n) >= 60)) return null;
+        const t = fields.reduce((sum, n) => sum * 60 + Number(n), 0);
+        return t <= duration ? t : null;
       }
       function relativeTime(t) {
         if (Math.abs(t) < .005) return translate('cue');
@@ -1599,22 +1774,35 @@
         menu.setAttribute('aria-controls', 'slotOptions' + id);
         find('[data-popover-panel]').id = 'slotOptions' + id;
         put(find('.slot-id'), id);
+        find('.speaker').dataset.letter = id;
+        find('.time-error').id = 'timeError' + id;
+        find('.time-input').setAttribute('aria-describedby', 'timeError' + id);
         return {
           id, index, el, menu, find, stage: find('.media-stage'), picker: find('.slot-picker'),
           fileName: find('.file-name'), clock: find('.source-time'), bar: find('.seek'),
-          speaker: find('.audible'), solo: find('[data-solo]'), steps: el.querySelectorAll('[data-step]'),
+          clockButton: find('.clock'), input: find('.time-input'), draft: null, showError: false,
+          speaker: find('.speaker'), solo: find('[data-solo]'), steps: el.querySelectorAll('[data-step]'),
           phase: 'empty', generation: 0, video: null, url: null, name: '', error: '', timeout: 0,
           listeners: null, frameId: null, lastFrame: null, seekTimer: null, duration: 0, aspect: 16 / 9
         };
       });
       document.querySelectorAll('[data-icon]').forEach(el => icon(el, el.dataset.icon));
       // Keep the toast in the fullscreen subtree, without moving either video.
-      player.append(toast);
+      $('.views').before(toast);
+      // At the smallest width, keep the exit visible as a text action after
+      // the transport instead of squeezing a fourth button into the toolbar.
+      const narrow = matchMedia('(max-width: 385px)');
+      function placeSampleExit() {
+        if (narrow.matches) player.append($('#endSample'));
+        else $('.views').prepend($('#endSample'));
+      }
+      narrow.addEventListener('change', placeSampleExit);
+      placeSampleExit();
 
       const state = {
         anchors: [0, 0], aligned: false, time: 0, loop: emptyLoop(), loopOpen: false,
         editing: null, ended: false, audio: 'A', speed: 1, layout: 'auto', reversed: false,
-        notice: null, dragging: null, expanded: false
+        notice: null, dragging: null, expanded: false, sample: null
       };
       const ready = slot => slot.phase === 'ready';
       const paired = () => slots.every(ready);
@@ -1637,8 +1825,7 @@
       }
       function paintNotice() {
         const n = state.notice;
-        const single = !paired() && slots.some(ready) && slots.some(s => s.phase === 'empty');
-        const key = n?.key || (single ? 'firstReady' : '');
+        const key = n?.key;
         const notice = $('#notice');
         notice.hidden = !key;
         notice.classList.toggle('error', !!n && !['waiting', 'syncing'].includes(key));
@@ -1653,7 +1840,12 @@
         // Mute the old side first, also when switching from B back to A.
         for (const s of slots) {
           if (s.video && s.index !== selected) s.video.muted = true;
-          s.speaker.hidden = !(ready(s) && s.index === selected);
+          s.speaker.hidden = !ready(s) || !!state.editing;
+          const audible = s.index === selected;
+          icon(s.speaker, audible ? 'volume' : 'mute');
+          s.speaker.setAttribute('aria-pressed', String(audible));
+          s.speaker.setAttribute('aria-label', txt('audioSlot', { slot: s.id }));
+          s.speaker.title = txt(audible ? 'muteSlot' : 'listenSlot', { slot: s.id });
         }
         if (slots[selected]?.video) slots[selected].video.muted = false;
       }
@@ -1672,7 +1864,10 @@
           const now = s.video.currentTime;
           const time = stamp(now);
           put(s.clock, time);
-          s.clock.title = txt('originalTime', { slot: s.id, now: time, duration: stamp(s.duration) });
+          const sourceTime = txt('originalTime', { slot: s.id, now: time, duration: stamp(s.duration) });
+          s.clockButton.title = paired() ? txt('editTime', { slot: s.id }) : sourceTime;
+          s.clockButton.setAttribute('aria-label', paired() ? sourceTime + ', ' + s.clockButton.title : sourceTime);
+          if (state.editing && s.draft === null && s.input.value !== time) s.input.value = time;
           if (state.editing || !paired()) {
             setSeek(s.bar, now, time);
             s.steps[0].disabled = now <= 0;
@@ -1689,10 +1884,19 @@
 
       function paintAdjustment() {
         if (!state.editing) return;
-        const ended = slots.some(s => s.video.currentTime >= s.duration);
-        $('#align').disabled = !!current || ended || slots.some(s => s.video.seeking || s.video.readyState < 2);
-        put($('#adjustHint'), translate(current ? 'adjustPause' : ended ? 'adjustEnd' : 'adjustHint'));
-        $('#adjustHint').classList.toggle('error', ended);
+        const ended = slots.find(s => s.video.currentTime >= s.duration);
+        let invalid = false;
+        for (const s of slots) {
+          const bad = s.draft !== null && parseTime(s.draft, s.duration) === null;
+          invalid ||= bad;
+          const error = s.find('.time-error');
+          error.hidden = !bad || !s.showError;
+          s.input.setAttribute('aria-invalid', String(!error.hidden));
+          put(error, error.hidden ? '' : txt('invalidTime', { duration: stamp(s.duration) }));
+        }
+        $('#align').disabled = !!current || !!ended || invalid || slots.some(s => s.video.seeking || s.video.readyState < 2);
+        put($('#adjustHint'), txt(current ? 'adjustPause' : ended ? 'adjustEnd' : 'adjustHint', { slot: ended?.id }));
+        $('#adjustHint').classList.toggle('error', !!ended && !current);
       }
 
       function paintLoop() {
@@ -1700,11 +1904,12 @@
         const both = start !== null && end !== null;
         const valid = validLoop();
         $('#loopOptions').setAttribute('aria-expanded', String(state.loopOpen));
+        $('#transport').classList.toggle('choosing-loop', state.loopOpen);
         $('#loopPanel').hidden = !state.loopOpen;
         $('#activeLoop').hidden = !enabled;
         put($('#activeLoop'), translate('on'));
-        put($('#loopIn .time'), start === null ? '—' : stamp(start - left()));
-        put($('#loopOut .time'), end === null ? '—' : stamp(end - left()));
+        put($('#loopIn .time'), start === null ? '' : stamp(start - left()));
+        put($('#loopOut .time'), end === null ? '' : stamp(end - left()));
         $('#clearLoop').disabled = start === null && end === null;
         $('#loopEnabled').disabled = !valid;
         $('#loopEnabled').checked = enabled;
@@ -1713,10 +1918,11 @@
         put($('#loopHint'), txt(hint, { seconds: seconds(end - start) }));
         $('#loopHint').classList.toggle('error', both && !valid);
         const band = $('#loopBand');
-        band.hidden = !valid;
-        if (valid) {
-          band.style.left = 100 * (start - left()) / (right() - left()) + '%';
-          band.style.width = 100 * (end - start) / (right() - left()) + '%';
+        band.hidden = (start === null && end === null) || (both && !valid);
+        if (!band.hidden) {
+          // Show the first mark while the user is looking for the second one.
+          band.style.left = 100 * ((start ?? end) - left()) / (right() - left()) + '%';
+          band.style.width = valid ? 100 * (end - start) / (right() - left()) + '%' : '0';
           band.classList.toggle('active', enabled);
         }
       }
@@ -1724,44 +1930,66 @@
       function paintActions() {
         const active = current?.solo === null;
         icon(play, active ? 'pause' : 'play');
-        put(play.querySelector('span'), translate(active ? 'pause' : state.ended ? 'again' : 'play'));
+        const playLabel = translate(active ? 'pause' : state.ended ? 'again' : 'play');
+        put(play.querySelector('span'), playLabel);
         for (const s of slots) {
           const playing = current?.solo === s.index;
           icon(s.solo, playing ? 'pause' : 'play');
-          label(s.solo, txt(playing ? 'soloPause' : 'soloPlay', { slot: s.id }));
+          const soloLabel = txt(playing ? 'soloPause' : 'soloPlay', { slot: s.id });
+          label(s.solo, soloLabel);
+          if (ready(s)) {
+            const action = paired() && !state.editing ? playLabel : soloLabel;
+            s.stage.setAttribute('aria-label', s.name + ' · ' + action);
+          }
         }
         paintAdjustment();
         updateAudio();
       }
       function render() {
         const both = paired();
-        const any = slots.some(ready);
         const draft = !!state.editing;
+        const empty = slots.every(s => s.phase === 'empty');
         player.classList.toggle('has-pair', both);
-        $('#pairPicker').hidden = any || state.expanded;
-        $('#viewOptions').hidden = !both && !state.expanded;
+        player.classList.toggle('editing', draft);
+        $('#pairPicker').hidden = !empty;
+        pair.hidden = empty;
+        $('#viewOptions').hidden = !both && !state.expanded && !state.sample;
+        $('#endSample').hidden = !state.sample;
         $('#swap').disabled = !both;
-        $('#transport').hidden = draft || !any;
-        $('.timeline').hidden = $('.play-settings').hidden = $('.other-controls').hidden = !both;
+        $('#transport').hidden = draft || !both;
         play.disabled = $('#adjust').disabled = $('#loopOptions').disabled = !both;
         $('#adjustPanel').hidden = !draft;
         for (const s of slots) {
           const data = { slot: s.id };
-          const name = s.name || txt('slotName', data);
+          const name = s.name || '';
           s.el.dataset.state = s.phase;
           s.el.setAttribute('aria-label', txt('slotName', data));
           s.el.style.order = state.reversed ? 1 - s.index : s.index;
           s.el.setAttribute('aria-busy', String(s.phase === 'loading'));
           put(s.fileName, name);
           s.fileName.title = name;
-          s.clock.hidden = !ready(s);
+          s.clockButton.hidden = !ready(s) || draft;
+          s.clockButton.disabled = !both;
+          s.input.hidden = !draft;
+          s.input.classList.toggle('long', s.duration >= 3600);
+          label(s.input, txt('timeInput', data));
+          if (ready(s)) {
+            s.stage.tabIndex = 0;
+            s.stage.setAttribute('role', 'button');
+          } else {
+            s.stage.removeAttribute('tabindex');
+            s.stage.removeAttribute('role');
+            s.stage.removeAttribute('aria-label');
+          }
           s.find('.app-popover').hidden = s.phase === 'empty';
           label(s.menu, txt('actions', data) + ' · ' + name);
-          s.speaker.setAttribute('role', 'img');
-          label(s.speaker, txt('audible', data));
+          s.find('[data-replace-both]').hidden = !both;
+          s.find('[data-files-both]').hidden = !both;
           s.picker.hidden = ready(s);
           put(s.find('.slot-feedback'), s.error ? txt(s.error, data) : s.phase === 'loading' ? txt('loading', data) : '');
-          put(s.find('.slot-picker [data-pick]'), txt('chooseOne', data));
+          const pick = s.phase === 'empty' ? (slots.some(ready) ? 'chooseOne' : 'choose') : 'replace';
+          put(s.find('.slot-picker [data-pick] span'), translate(pick));
+          s.find('.slot-picker .drop-hint').hidden = s.phase !== 'empty';
           for (const el of s.el.querySelectorAll('[data-fallback]')) label(el, txt('chooseFrom', data));
           s.find('.solo').hidden = !ready(s) || (both && !draft);
           label(s.bar, txt('position', data));
@@ -1774,7 +2002,7 @@
           seek.min = left();
           seek.max = right();
           put($('#total'), stamp(span));
-          $('#relative').hidden = $('#syncPin').hidden = $('#backToCue').hidden = !state.aligned;
+          $('.cue-controls').hidden = $('#relative').hidden = $('#syncPin').hidden = $('#backToCue').hidden = !state.aligned;
           $('#syncPin').style.left = -left() / span * 100 + '%';
           const before = Math.min(2, -left());
           $('#preroll').hidden = !state.aligned || before < .001;
@@ -1795,43 +2023,67 @@
       // Measure OUTSIDE the media boxes. The comparison is the smaller visible
       // video area for each candidate, excluding object-fit letterboxing.
       let layoutFrame = 0;
+      let shortLandscape = false;
       function scheduleLayout() {
         if (layoutFrame) return;
         layoutFrame = requestAnimationFrame(() => {
           layoutFrame = 0;
           const both = paired();
+          if (pair.hidden) {
+            shortLandscape = false;
+            return;
+          }
           const width = pair.clientWidth;
           const gap = parseFloat(getComputedStyle(pair).columnGap);
           const height = window.innerHeight;
-          const chrome = state.expanded ? 0 :
-            $('.app-header').offsetHeight + $('.page-intro').offsetHeight + (innerWidth <= 680 ? 24 : 50);
           const pad = getComputedStyle(player);
-          const available = height - chrome - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) -
-            $('#viewOptions').offsetHeight - $('#transport').offsetHeight - $('#adjustPanel').offsetHeight -
-            $('#notice').offsetHeight - (state.editing ? 24 : 14);
-          const overhead = Math.max(...slots.map(s => s.find('.slot-head').offsetHeight + 5 + s.find('.solo').offsetHeight));
-          const minimum = height < 500 ? 108 : 126;
+          const landscape = !!pad.getPropertyValue('--short-landscape');
+          const compact = !!pad.getPropertyValue('--compact');
+          const compactHeight = !!pad.getPropertyValue('--compact-height');
+          const chrome = state.expanded || landscape ? 0 :
+            $('.app-header').offsetHeight + $('.page-intro').offsetHeight + (innerWidth <= 740 ? 24 : 50);
+          const room = height - chrome - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) -
+            $('#viewOptions').offsetHeight - (landscape ? 4 : 14);
+          // Opening Repeat or showing a buffer notice must never move a video
+          // or the timeline out from under the pointer. Only count permanent controls.
+          const editing = !!state.editing;
+          const controls = $('.controls');
+          const panelHeight = state.loopOpen ? $('#loopPanel').offsetHeight + parseFloat(getComputedStyle(controls).rowGap) : 0;
+          const tools = editing ? $('#adjustPanel').offsetHeight + (landscape ? 6 : 14) :
+            landscape ? $('.timeline').offsetHeight + $('.play-group').offsetHeight :
+            compact ? (compactHeight ? 140 : 174) + (state.aligned ? 52 : 0) :
+            $('.timeline').offsetHeight + controls.offsetHeight - panelHeight;
+          const head = Math.max(...slots.map(s => s.find('.slot-head').offsetHeight)) + (landscape ? 0 : 4);
+          const overhead = head + (editing ? Math.max(...slots.map(s => s.find('.solo').offsetHeight)) + 6 : 0);
+          const minimum = height < 500 || compactHeight ? 104 : 116;
           const ratios = slots.map(s => s.aspect);
-          const measure = row => {
+          const measure = (row, available, perSlot) => {
             const w = row ? (width - gap) / 2 : width;
-            // If even one row needs scrolling, compare both options within the
-            // height of that row. Clamping both candidates would give a false tie.
-            const space = Math.max(available, minimum + overhead);
-            const h = Math.max(0, (row ? space : (space - gap) / 2) - overhead);
+            const space = Math.max(available, minimum + perSlot);
+            const h = Math.max(0, (row ? space : (space - gap) / 2) - perSlot);
             const area = Math.min(...ratios.map(r => Math.min(w, h * r) ** 2 / r));
             return { area, height: Math.min(h, Math.max(...ratios.map(r => w / r))) };
           };
-          const row = measure(true), column = measure(false);
           let placement = state.layout;
-          if (!both) placement = width >= 600 ? 'row' : 'column';
+          if (!both) placement = width >= 600 || (landscape && width >= 420) ? 'row' : 'column';
           else if (placement === 'auto') {
+            // Compare layouts with the same base controls even in the alignment editor.
+            const available = room - (landscape ? 88 : compact ? 174 : 124);
+            const row = measure(true, available, head), column = measure(false, available, head);
             placement = row.area === column.area ? (width > height ? 'row' : 'column') :
               row.area > column.area ? 'row' : 'column';
           }
           pair.dataset.placement = placement;
-          const h = both ? (placement === 'row' ? row : column).height :
-            Math.min(width >= 600 ? 320 : 240, width * 9 / 16);
+          const singleWidth = placement === 'row' ? (width - gap) / 2 : width;
+          const h = both ? measure(placement === 'row', room - tools, overhead).height :
+            Math.min(landscape ? height - head - 72 : width >= 600 ? 320 : 240, singleWidth * 9 / 16);
           player.style.setProperty('--frame-height', Math.max(minimum, Math.round(h)) + 'px');
+          // Give the pair the height of the screen on rotation. The header stays
+          // reachable by scrolling up, and subsequent control changes never scroll it.
+          if (both && landscape && !shortLandscape && !state.expanded && !document.querySelector('dialog[open]')) {
+            player.scrollIntoView({ block: 'start', behavior: 'instant' });
+          }
+          shortLandscape = both && landscape;
         });
       }
 
@@ -1900,7 +2152,12 @@
       function resetPair() {
         stop(false);
         discardUndo();
-        Object.assign(state, { anchors: [0, 0], aligned: false, ended: false, time: 0, editing: null,
+        for (const s of slots) {
+          s.draft = null;
+          s.showError = false;
+          s.find('.time-error').hidden = true;
+        }
+        Object.assign(state, { anchors: [0, 0], aligned: false, ended: false, time: 0, editing: null, sample: null,
           notice: null, loop: emptyLoop(), loopOpen: false, dragging: null });
       }
 
@@ -1934,7 +2191,12 @@
         }
         if (!file.size) return fail('invalid');
         s.stage.append(video);
-        on('error', () => fail('invalid'));
+        on('error', () => {
+          // A host may advertise a codec it cannot actually decode. Try the
+          // other bundled format once, never after the user has changed a file.
+          if (state.sample?.retry) loadSample(state.sample.format === 'mp4' ? 'webm' : 'mp4', false);
+          else fail('invalid');
+        });
         on('loadedmetadata', () => {
           if (!video.videoWidth || !video.videoHeight) return fail('invalid');
           if (!Number.isFinite(video.duration) || video.duration <= 0) return fail('invalidLength');
@@ -1970,6 +2232,7 @@
         });
         for (const event of ['seeked', 'loadeddata', 'canplay']) on(event, () => {
           if (!ready(s)) return;
+          if (state.sample?.retry && slots.every(slot => slot.video?.readyState >= 2)) state.sample.retry = false;
           paintAdjustment();
           paintTimes();
         });
@@ -1994,22 +2257,54 @@
         } catch { fail('invalid'); }
       }
 
-      function selectFiles(files, index = null) {
+      function selectFiles(files, index = null, practice = null) {
         if (!files.length) return;
         if (files.length > (index === null ? 2 : 1)) {
           notify(index === null ? 'onlyTwo' : 'onlyOne');
           return;
         }
-        resetPair();
         if (index === null && files.length === 1) {
-          index = ready(slots[0]) && !ready(slots[1]) ? 1 : 0;
+          if (paired()) return notify('pickPair');
+          const available = slots.find(s => s.phase === 'empty' || s.phase === 'error');
+          index = available?.index ?? 0;
         }
+        window.AppPopoverMenu.closeAll();
+        resetPair();
+        state.sample = practice;
+        if (files.length === 2 || slots.every(s => s.phase === 'empty')) state.reversed = false;
         files.forEach((file, i) => loadSlot(slots[index ?? i], file));
         render();
       }
 
-      // Adapt the shared picker: a batch drop targets the page, a slot drop
-      // always requires a single file, and cancellation leaves playback alone.
+      // Decode the practice clips only on request. They follow exactly the
+      // same file, error-handling and object URL lifecycle as a local selection.
+      function loadSample(format, retry = true) {
+        const files = ids.map(id => {
+          const name = 'bounce-' + id + '.' + format;
+          return new File([StandaloneAssets.bytes('sample', name)], name, { type: 'video/' + format });
+        });
+        const { layout, audio, speed } = state;
+        const settings = state.sample?.settings ?? { layout, audio, speed };
+        selectFiles(files, null, { format, retry, settings });
+      }
+      sample.addEventListener('click', () => {
+        if (slots.some(s => s.phase !== 'empty')) return;
+        const video = document.createElement('video');
+        const canPlayMp4 = video.canPlayType('video/mp4; codecs="avc1.64001E, mp4a.40.2"');
+        loadSample(canPlayMp4 ? 'mp4' : 'webm');
+      });
+      $('#endSample').addEventListener('click', () => {
+        if (!state.sample) return;
+        const { settings } = state.sample;
+        resetPair();
+        slots.forEach(release);
+        Object.assign(state, settings, { reversed: false });
+        render();
+        $('#pickVideos').focus();
+      });
+
+      // A two-file drop always opens a pair. A single drop on a video targets
+      // only that file. Canceling a picker must preserve the existing session.
       function bindInput(input, index, ...buttons) {
         for (const button of buttons) button.addEventListener('click', () => {
           window.AppPopoverMenu.closeAll();
@@ -2021,8 +2316,8 @@
           selectFiles(files, index);
         });
       }
-      bindInput($('#videoInput'), null, $('#pickVideos'));
-      bindInput($('#fileInput'), null, $('#pickFiles'));
+      bindInput($('#videoInput'), null, $('#pickVideos'), ...player.querySelectorAll('[data-replace-both]'));
+      bindInput($('#fileInput'), null, $('#pickFiles'), ...player.querySelectorAll('[data-files-both]'));
       for (const s of slots) {
         bindInput(s.find('[data-media]'), s.index, ...s.el.querySelectorAll('[data-pick]'));
         bindInput(s.find('[data-unrestricted]'), s.index, ...s.el.querySelectorAll('[data-fallback]'));
@@ -2031,7 +2326,8 @@
           resetPair();
           release(s);
           render();
-          s.find('.slot-picker [data-pick]').focus();
+          if (pair.hidden) $('#pickVideos').focus();
+          else s.find('.slot-picker [data-pick]').focus();
         });
       }
       function clearDrag() {
@@ -2041,7 +2337,8 @@
         if (!Array.from(event.dataTransfer.types).includes('Files')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
-        const target = event.target.closest('[data-drop]') || ($('#pairPicker').hidden ? player : $('#pairPicker'));
+        const target = event.dataTransfer.items.length === 2 && !pair.hidden ? pair :
+          event.target.closest('[data-drop]') || (pair.hidden ? $('.batch') : player);
         if (!target.hasAttribute('data-dragging')) {
           clearDrag();
           target.setAttribute('data-dragging', '');
@@ -2053,7 +2350,8 @@
         event.preventDefault();
         if (document.querySelector('dialog[open]')) return;
         const target = event.target.closest('.slot');
-        selectFiles(Array.from(event.dataTransfer.files || []), target ? ids.indexOf(target.dataset.slot) : null);
+        const files = Array.from(event.dataTransfer.files || []);
+        selectFiles(files, target && files.length === 1 ? ids.indexOf(target.dataset.slot) : null);
       });
 
       // All common operations work on the intersection of the two timelines.
@@ -2276,13 +2574,15 @@
         if (resume && !state.ended) playPair();
       }
       function toggleSolo(s) {
+        s.draft = null;
         const wasPlaying = current?.solo === s.index;
         stop();
         if (wasPlaying || !ready(s) || (paired() && !state.editing)) return;
         if (s.video.ended || s.video.currentTime >= s.duration) move(s, 0);
         beginRun(s.index);
       }
-      function moveSolo(s, value) {
+      function moveSolo(s, value, typing = false) {
+        if (!typing) s.draft = null;
         stop();
         move(s, value);
         paintTimes();
@@ -2302,6 +2602,8 @@
         }
       }
       play.addEventListener('click', togglePair);
+      $('#back').addEventListener('click', () => seekPair(state.time - 1, !!current));
+      $('#forward').addEventListener('click', () => seekPair(state.time + 1, !!current));
       $('#preroll').addEventListener('click', () => seekPair(Math.max(left(), -2), true, true));
       $('#backToCue').addEventListener('click', () => seekPair(0, false, true));
       $('#retryMuted').addEventListener('click', () => {
@@ -2310,12 +2612,11 @@
         playPair();
       });
       speed.addEventListener('change', () => setRate(Number(speed.value)));
-      for (const radio of player.querySelectorAll('input[type="radio"]')) {
+      for (const radio of player.querySelectorAll('[name="layout"]')) {
         radio.addEventListener('change', () => {
           if (!radio.checked) return;
-          state[radio.name] = radio.value;
-          if (radio.name === 'audio') updateAudio();
-          else scheduleLayout();
+          state.layout = radio.value;
+          scheduleLayout();
         });
       }
       $('#swap').addEventListener('click', () => {
@@ -2333,12 +2634,112 @@
         if (resume && !state.ended && !document.hidden) playPair();
       });
       seek.addEventListener('pointercancel', () => { state.dragging = null; });
+      // Keep an incomplete or invalid entry intact, including during a language
+      // switch. Only explicit seeks or a valid committed value replace the draft.
+      function bindTimeInput(s) {
+        const input = s.input;
+        s.clockButton.addEventListener('click', () => {
+          openAdjustment();
+          input.focus();
+          input.select();
+        });
+        input.addEventListener('focus', () => {
+          stop();
+          input.select();
+        });
+        input.addEventListener('input', () => {
+          s.draft = input.value;
+          s.showError = false;
+          const time = parseTime(s.draft, s.duration);
+          if (time !== null) moveSolo(s, time, true);
+          else paintAdjustment();
+        });
+        input.addEventListener('blur', () => {
+          if (!state.editing || s.draft === null) return;
+          if (parseTime(s.draft, s.duration) !== null) {
+            s.draft = null;
+            paintTimes();
+          } else {
+            s.showError = true;
+          }
+          paintAdjustment();
+        });
+        input.addEventListener('keydown', event => {
+          if (event.isComposing) return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (parseTime(input.value, s.duration) === null) {
+              s.showError = true;
+              paintAdjustment();
+            } else {
+              input.blur();
+            }
+          } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            moveSolo(s, s.video.currentTime + (event.key === 'ArrowUp' ? .05 : -.05));
+            input.select();
+          }
+        });
+      }
+
+      // A tap advances once. Holding a step button repeats, including on touch.
+      function bindStep(s, button) {
+        let timer = 0;
+        let repeated = false;
+        const step = () => moveSolo(s, s.video.currentTime + Number(button.dataset.step));
+        const cancel = () => clearTimeout(timer);
+        button.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          cancel();
+          repeated = false;
+          button.setPointerCapture(event.pointerId);
+          const draft = state.editing;
+          const repeat = () => {
+            if (button.disabled || !ready(s) || !draft || state.editing !== draft || document.hidden) return;
+            repeated = true;
+            step();
+            timer = setTimeout(repeat, 90);
+          };
+          timer = setTimeout(repeat, 400);
+        });
+        for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, cancel);
+        window.addEventListener('blur', cancel);
+        button.addEventListener('click', event => {
+          if (state.editing && ready(s) && (event.detail === 0 || !repeated)) step();
+          repeated = false;
+        });
+      }
+
+      function bindSeekKeys(slider, jump, delta) {
+        slider.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          jump(slider.valueAsNumber + (event.key === 'ArrowLeft' ? -delta : delta));
+        });
+      }
+      bindSeekKeys(seek, t => seekPair(t, !!current), 1);
       for (const s of slots) {
+        const activate = () => {
+          if (!ready(s)) return;
+          if (paired() && !state.editing) togglePair();
+          else toggleSolo(s);
+        };
+        s.stage.addEventListener('click', activate);
+        s.stage.addEventListener('keydown', event => {
+          if (!ready(s) || !['Enter', ' '].includes(event.key)) return;
+          event.preventDefault();
+          if (!event.repeat) activate();
+        });
+        s.speaker.addEventListener('click', () => {
+          state.audio = s.speaker.getAttribute('aria-pressed') === 'true' ? 'mute' : s.id;
+          updateAudio();
+          announce(state.audio === 'mute' ? translate('mute') : txt('audible', { slot: s.id }));
+        });
         s.solo.addEventListener('click', () => toggleSolo(s));
         s.bar.addEventListener('input', () => moveSolo(s, s.bar.valueAsNumber));
-        for (const step of s.steps) step.addEventListener('click', () => {
-          moveSolo(s, s.video.currentTime + Number(step.dataset.step));
-        });
+        bindTimeInput(s);
+        bindSeekKeys(s.bar, t => moveSolo(s, t), .05);
+        for (const step of s.steps) bindStep(s, step);
       }
 
       function snapshot() {
@@ -2370,12 +2771,20 @@
             announce(translate('undone'));
           }
         });
+        const action = $('#appToastAction');
+        icon(action, 'undo');
+        label(action, translate('undo'));
+        action.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
       }
       function openAdjustment() {
         if (!paired()) return;
         stop();
         discardUndo();
         state.notice = state.dragging = null;
+        for (const s of slots) {
+          s.draft = null;
+          s.showError = false;
+        }
         state.editing = snapshot();
         render();
         slots[state.reversed ? 1 : 0].bar.focus({ preventScroll: true });
@@ -2411,23 +2820,26 @@
         state.loopOpen = !state.loopOpen;
         paintLoop();
         scheduleLayout();
+        if (state.loopOpen) requestAnimationFrame(() => {
+          const end = $('#loopOut');
+          if (end.getBoundingClientRect().bottom > innerHeight) {
+            $('#loopPanel').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+          }
+        });
       });
-      function markLoop(which) {
+      function enableLoop(on) {
         discardUndo();
-        state.loop[which] = current?.phase === 'playing' ? position() : state.time;
-        state.loop.enabled = false;
+        state.loop.enabled = validLoop() && on;
+        if (state.loop.enabled && !inLoop(state.time)) seekPair(state.loop.start, !!current);
         paintLoop();
+      }
+      function markLoop(which) {
+        state.loop[which] = current?.phase === 'playing' ? position() : state.time;
+        enableLoop(true);
       }
       $('#loopIn').addEventListener('click', () => markLoop('start'));
       $('#loopOut').addEventListener('click', () => markLoop('end'));
-      $('#loopEnabled').addEventListener('change', () => {
-        discardUndo();
-        state.loop.enabled = validLoop() && $('#loopEnabled').checked;
-        if (state.loop.enabled && !inLoop(state.time)) {
-          seekPair(state.loop.start, !!current);
-        }
-        paintLoop();
-      });
+      $('#loopEnabled').addEventListener('change', () => enableLoop($('#loopEnabled').checked));
       $('#clearLoop').addEventListener('click', () => {
         discardUndo();
         state.loop = emptyLoop();
@@ -2436,22 +2848,34 @@
       });
 
       document.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
-            document.querySelector('dialog[open]')) return;
+        if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector('dialog[open]')) return;
+        if (event.ctrlKey || event.metaKey) {
+          // Keep the browser's own Undo available in editable fields.
+          if (pendingUndo && !event.shiftKey && !event.repeat && event.key.toLowerCase() === 'z' &&
+              !event.target.closest('input:not([type=range]), textarea, [contenteditable]') &&
+              !$('#appToastAction').hidden && performance.now() < pendingUndo.until) {
+            event.preventDefault();
+            $('#appToastAction').click();
+          }
+          return;
+        }
         if (event.key === 'Escape') {
           if (state.editing) restore(state.editing);
-          else if (state.expanded) void toggleFullscreen();
+          else if (state.loopOpen && !state.expanded) {
+            $('#loopOptions').click();
+            $('#loopOptions').focus({ preventScroll: true });
+          } else if (state.expanded) void toggleFullscreen();
           else return;
           event.preventDefault();
           return;
         }
-        if (!paired() || state.editing || event.target.closest('button, input, select, a, summary, textarea, [contenteditable]')) return;
-        if (event.key === ' ') {
-          event.preventDefault();
-          if (!event.repeat) togglePair();
-        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (!paired() || state.editing || event.target.closest('input:not([type=range]), select, a, summary, textarea, [contenteditable]')) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           seekPair(state.time + (event.key === 'ArrowLeft' ? -1 : 1), !!current);
+        } else if (event.key === ' ' && !event.target.closest('button')) {
+          event.preventDefault();
+          if (!event.repeat) togglePair();
         }
       });
       function suspend() {

@@ -24,6 +24,14 @@ test('file export normalization prevents unsafe names and duplicate suffix',()=>
  assert.throws(()=>normalize('x','../bad'));
  assert.ok(new TextEncoder().encode(normalize('猫'.repeat(120))).length<=240);
 });
+test('Dual Video Player uses the Browser Kitty icon grid and color', () => {
+ const svg = read('assets/favicon.svg');
+ assert.match(svg, /viewBox="0 0 64 64"/);
+ assert.match(svg, /<rect width="64" height="64" rx="16" fill="#16624f"/i);
+ const src = read('src/index.template.html');
+ assert.match(src, /--accent:\s*#16624f;/i);
+ assert.match(src, /\.brand-mark\s*\{[^}]*border-radius:\s*25%/);
+});
 test('Dual Video Player uses matching Japanese and English translations',()=>{
  const src=read('src/index.template.html');const start=src.indexOf('const translations = '),end=src.indexOf('const storageKeys = ',start);
  const c=vm.createContext({});vm.runInContext(src.slice(start,end)+';globalThis.translations=translations;',c);
