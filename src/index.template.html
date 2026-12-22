@@ -518,11 +518,9 @@
       position: absolute; z-index: 55; top: calc(100% + 2px); right: 0;
       width: min(244px, calc(100vw - 28px)); padding: 5px;
       background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-      box-shadow: var(--shadow-md); transform: translateX(var(--popover-shift-x, 0px));
+      box-shadow: var(--shadow-md);
     }
     .app-popover-panel .button { width: 100%; justify-content: flex-start; text-align: left; }
-    .app-popover-panel [data-replace-both], .app-popover-panel [data-remove] { margin-top: 6px; }
-    .app-popover-panel .button:not(:hover):is([data-replace-both], [data-remove]) { border-top-color: var(--line); border-radius: 0; }
     .media-stage {
       position: relative; display: grid; place-items: center; min-height: var(--frame-height);
       padding: 20px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; overflow: hidden;
@@ -642,7 +640,7 @@
       .file-name { display: none; }
       .slot-head { justify-content: space-between; }
       .slot-head .slot-id { padding: 0; font-size: 13px; }
-      .slot-head .clock { padding: 0; font-size: 12px; }
+      .slot-head .clock { min-width: 44px; padding: 0; font-size: 12px; }
       .slot-head .clock i { display: none; }
       .slot-head:has(.speaker:not([hidden])) .slot-id { display: none; }
       .slot-head .speaker { order: -1; gap: 3px; }
@@ -673,30 +671,26 @@
       .speed > span { display: none; }
       .slot-picker .file-buttons { flex-direction: column; }
     }
-    @media (max-width: 920px), (max-height: 570px) {
-      /* Keep Undo next to the layout controls without covering the media. */
-      .workspace .app-toast {
-        display: none; position: static; transform: none; border: 0; padding: 0; gap: 4px;
-        background: transparent; box-shadow: none; transition: none;
-      }
-      .workspace .app-toast.show { display: flex; margin-inline: auto; }
-      .workspace .app-toast-action { flex: none; color: var(--accent); background: var(--accent-soft); }
-      .workspace .app-toast-message { font-size: 12px; }
-      .workspace .app-toast-action .icon { display: none; }
+    /* Inside the toolbar, Undo stays reachable without obscuring playback. */
+    .workspace .app-toast {
+      display: none; position: static; transform: none; border: 0; padding: 0; gap: 8px;
+      background: transparent; box-shadow: none; transition: none;
     }
-    @media (max-width: 920px) {
+    .workspace .app-toast.show { display: flex; margin-inline: auto; }
+    .workspace .app-toast-action { flex: none; min-width: 44px; color: var(--accent); background: var(--accent-soft); }
+    .workspace .app-toast-message { font-size: 13px; }
+    .workspace .app-toast-action .icon { display: none; }
+    @media (max-width: 1080px) {
       .workspace .app-toast-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .app-toast.show + .views { margin-left: 0; }
+      .workspace .views #endSample span { display: none; }
+    }
+    @media (max-width: 900px) {
+      .workspace .views .button { padding: 0; min-width: 44px; }
+      .views .button span { display: none; }
     }
     @media (max-width: 390px) {
-      .workspace .app-toast-action { padding-inline: 4px; min-width: 44px; }
-    }
-    @media (max-width: 350px) {
-      .workspace .app-toast-action { font-size: 0; }
-      .workspace .app-toast-action .icon { display: inline; width: 20px; height: 20px; }
-    }
-    @media (min-width: 921px) and (min-height: 571px) {
-      .app-toast-action .icon { display: none; }
+      .workspace .app-toast-action { padding-inline: 4px; }
     }
     @media (max-width: 740px) {
       .main { padding: 12px 10px calc(16px + env(safe-area-inset-bottom)); }
@@ -704,8 +698,6 @@
       .page-intro p { font-size: 13px; }
       .workspace { --gap: 10px; padding: 10px; border-radius: 14px; }
       .workspace .button { gap: 6px; padding: 7px 10px; font-size: 13px; }
-      .workspace .views .button { padding: 0; min-width: 44px; }
-      .views .button span { display: none; }
       .view-options { margin: 0 0 4px; flex-wrap: wrap; }
       .views { margin-left: auto; gap: 0; }
       .workspace .views #endSample .icon { width: 18px; height: 18px; }
@@ -846,6 +838,149 @@
       .workspace.editing .solo-buttons .button { min-width: 44px; font-size: 12px; padding-inline: 3px; }
     }
 
+    /* Keep comparison actions with their video, including when the slots overlap. */
+    .app-popover-panel {
+      overflow-y: auto; overscroll-behavior: contain; max-height: calc(100dvh - 24px);
+      transform: translate(var(--popover-shift-x, 0), var(--popover-shift-y, 0));
+    }
+    .app-popover-panel .pick-row { display: flex; align-items: center; }
+    .app-popover-panel .pick-row [data-fallback],
+    .app-popover-panel .pick-row [data-files-both] {
+      width: auto; flex: none; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .pick-row:not([hidden]) + [data-remove], .app-popover-panel [data-save-image]:not([hidden]) + .pick-row {
+      margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line);
+    }
+    .app-popover-panel [data-pin] small { margin-left: auto; font-size: 12px; font-weight: 500; }
+    .app-popover-panel [data-mirror] i { margin-left: auto; }
+    .app-popover-panel [data-mirror][aria-pressed="false"] i { display: none; }
+    .app-popover-panel [aria-pressed="true"], .app-popover.has-changes > button { background: var(--accent-soft); }
+    .app-popover > button i {
+      position: absolute; top: 2px; right: 3px; display: flex; pointer-events: none;
+    }
+    .app-popover > button i .icon { width: 13px; height: 13px; stroke-width: 2.2; }
+    .app-popover > button i:not([hidden]) + i { left: 3px; right: auto; }
+    .slot-head:has([aria-expanded="true"]) { position: relative; z-index: 6; }
+    /* Both original media elements stay mounted. Grid stacks the two stages
+       in a single cell, leaving their controls as two independent columns. */
+    #pair[data-placement="overlay"] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+    #pair[data-placement="overlay"] .slot { display: contents; }
+    #pair[data-placement="overlay"] .slot-head { grid-row: 1; grid-column: var(--col); container-type: inline-size; min-width: 0; }
+    #pair[data-placement="overlay"] .media-stage {
+      grid-area: 2 / 1 / 3 / -1; width: var(--overlay-width); justify-self: center;
+      z-index: var(--col); opacity: var(--alpha); touch-action: none; cursor: grab;
+    }
+    #pair[data-placement="overlay"] .slot[data-dragging] .media-stage { outline: 2px dashed var(--accent); }
+    .media-stage.movable { cursor: grab; touch-action: none; outline: 2px solid var(--accent); outline-offset: 2px; }
+    .media-stage.movable:active, #pair[data-placement="overlay"] .media-stage:active { cursor: grabbing; }
+    .media-stage video { pointer-events: none; }
+    .comparison-tools, .mix-control, .frame-target, .zoom-control {
+      display: flex; align-items: center; min-width: 0;
+    }
+    .comparison-tools { justify-content: center; margin-top: 8px; gap: 8px; }
+    .comparison-tools .button { flex: none; min-width: 44px; }
+    .mix-control { width: min(100%, 365px); flex: 1 1 365px; max-width: 365px; }
+    .mix-control .seek { flex: 1 1 auto; min-width: 0; }
+    .mix-control .button, .frame-target .button { min-width: 44px; font-variant-numeric: tabular-nums; }
+    .mix-control .button { padding-inline: 6px; font-size: 13px; gap: 4px; }
+    .mix-control .button::after { content: attr(data-amount); font-weight: 500; color: var(--muted); min-width: 2.8em; }
+    .mix-control:not(.reversed) [data-mix="100"]::after, .mix-control.reversed [data-mix="0"]::after { order: -1; }
+    .mix-control.reversed, .frame-target.reversed { flex-direction: row-reverse; }
+    .mix-control.reversed .seek {
+      direction: rtl; --track: linear-gradient(to left, var(--accent) var(--progress), #dce3df var(--progress));
+    }
+    .mix-control .button[aria-pressed="true"], #alternate[aria-pressed="true"] {
+      color: var(--accent); background: var(--accent-soft); border-color: #b1d3c5;
+    }
+    .frame-target { background: var(--surface-muted); border-radius: 11px; }
+    #frameTools .frame-target .button[aria-pressed="true"] { color: var(--surface); background: var(--accent); }
+    #resetView { min-width: 80px; font-variant-numeric: tabular-nums; gap: 5px; }
+    #resetView .icon { width: 15px; height: 15px; }
+    .workspace #resetView { padding-inline: 4px; }
+    #frameTools .hint { margin-inline: 8px; }
+    #imageDialog[open] { display: flex; flex-direction: column; width: min(620px, calc(100% - 24px)); }
+    #previewImage { display: block; margin: 0 auto; max-width: 100%; max-height: 44dvh; border-radius: 6px; }
+    #imageStatus { font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+    #imageStatus.error { color: var(--danger); }
+    .export-name { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; font-weight: 600; }
+    .export-name > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    #imageName { min-width: 0; flex: 1; padding: 9px 10px; font-size: 16px; border: 1px solid var(--line-strong); border-radius: 8px; min-height: 44px; }
+    .export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    @media (max-width: 820px), (pointer: coarse) {
+      .app-popover-panel .pick-row button { font-size: 12px; padding-inline: 5px; gap: 5px; }
+      #imageDialog .dialog-close { width: 44px; height: 44px; }
+    }
+    @media (max-width: 740px) {
+      #frameTools .hint { display: none; }
+      .comparison-tools { gap: 4px; }
+      .workspace .comparison-tools .button { padding-inline: 6px; gap: 4px; }
+      .workspace .zoom-control .button.square { padding: 0; }
+      #pair[data-placement="overlay"] .slot-head { gap: 1px; }
+    }
+    @media (max-width: 560px) {
+      .mix-control .button::after, #alternate .icon { display: none; }
+      .workspace .comparison-tools .button { font-size: 12px; }
+      .view-options .segments [data-icon] span { display: none; }
+      .comparison-tools { justify-content: space-between; }
+      .mix-control { max-width: none; }
+      #pair[data-placement="overlay"] .slot-head { justify-content: space-between; }
+      #imageDialog .dialog-header { padding: 6px 10px 6px 16px; }
+      #imageDialog .dialog-body { padding: 12px 14px max(16px, env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 410px) {
+      #frameOverlay .icon { display: none; }
+      .view-options .segments input + span { padding-inline: 5px; }
+    }
+    @media (max-width: 385px) {
+      #frameOverlay span { display: none; }
+      #frameOverlay .icon { display: inline; }
+      #frameOverlay { min-width: 44px; }
+      #frameTools { gap: 2px; }
+      #resetView { min-width: 52px; }
+      #resetView .icon { display: none; }
+      #finishFrame { min-width: 44px; }
+      .workspace #frameTools .button { padding-inline: 2px; }
+    }
+    /* Undo takes the place of a secondary action only at phone widths. Keep
+       the four layout choices and the videos stationary as it appears. */
+    @media (max-width: 450px) {
+      .view-options:has(.app-toast.show) { gap: 0; }
+      .app-toast.show + .views #endSample { display: none; }
+    }
+    @media (max-width: 405px) {
+      .workspace .app-toast-action { font-size: 0; }
+      .workspace .app-toast-action .icon { display: inline; width: 20px; height: 20px; }
+    }
+    @media (max-width: 365px) {
+      .app-toast.show + .views #swap { display: none; }
+    }
+    @media (min-width: 541px) and (max-height: 450px) and (orientation: landscape) {
+      /* Use the space beside the shared frame in a short landscape viewport. */
+      #pair[data-placement="overlay"] {
+        --side-space: 96px;
+        grid-template-columns: 1fr var(--overlay-width) 1fr;
+      }
+      #pair[data-placement="overlay"] .media-stage { grid-area: 1 / 2; }
+      #pair[data-placement="overlay"] .slot-head {
+        grid-column: calc(2 * var(--col) - 1); display: grid; grid-template-columns: 44px 44px;
+        gap: 4px; align-content: center; justify-content: center;
+      }
+      #pair[data-placement="overlay"] .slot-head :is(.file-name, .slot-id, .clock i) { display: none; }
+      #pair[data-placement="overlay"] .slot-head .clock { grid-column: 1 / -1; padding: 0; font-size: 13px; }
+      #pair[data-placement="overlay"] .speaker { order: 0; gap: 3px; }
+      #pair[data-placement="overlay"] .speaker::before { content: attr(data-letter); font-size: 12px; }
+      #pair[data-placement="overlay"] .app-popover { margin: 0; }
+    }
+    @media (max-height: 510px) and (orientation: landscape) {
+      .comparison-tools { margin-top: 2px; }
+      #imageDialog .dialog-header { padding: 4px 15px; }
+      #imageDialog .dialog-body {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(226px, 1fr); gap: 8px 14px; align-items: center; padding: 10px;
+      }
+      #previewImage { grid-row: 1 / 4; align-self: center; }
+      .export-name, .export-actions, #imageStatus { grid-column: 2; margin-top: 0; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
@@ -896,6 +1031,16 @@
         <symbol id="ic-collapse" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
         <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/></symbol>
         <symbol id="ic-row" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+        <symbol id="ic-overlay" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="11" rx="2"/><rect x="8" y="9" width="13" height="11" rx="2"/><path fill="currentColor" stroke="none" opacity=".28" d="M8 9h8v6H8z"/></symbol>
+        <symbol id="ic-pin" viewBox="0 0 24 24"><path d="m15 3 6 6-3 1-4 5v4l-9-9h4l5-4 1-3ZM9 15l-6 6"/></symbol>
+        <symbol id="ic-mirror" viewBox="0 0 24 24"><path d="M12 2v3m0 4v6m0 4v3M8.5 5v14H2zM15.5 5v14H22z"/></symbol>
+        <symbol id="ic-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+        <symbol id="ic-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+        <symbol id="ic-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+        <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M2 8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+        <symbol id="ic-alternate" viewBox="0 0 24 24"><path d="m17 3 4 4-4 4M3 10V9a2 2 0 0 1 2-2h16M7 13l-4 4 4 4m14-11v5a2 2 0 0 1-2 2H3"/></symbol>
+        <symbol id="ic-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
         <symbol id="ic-column" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 12h20"/></symbol>
         <symbol id="ic-volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
         <symbol id="ic-mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
@@ -919,12 +1064,22 @@
           <input class="time-input time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" hidden>
           <button type="button" class="button quiet square speaker" data-icon="mute" hidden></button>
           <div class="app-popover" hidden>
-            <button type="button" class="button quiet square" data-icon="more" aria-expanded="false" data-popover-trigger></button>
+            <button type="button" class="button quiet square" data-icon="more" aria-expanded="false" data-popover-trigger>
+              <i data-icon="pin" hidden></i><i data-icon="mirror" hidden></i>
+            </button>
             <div class="app-popover-panel" data-popover-panel hidden>
-              <button type="button" class="button quiet" data-icon="file" data-pick><span data-i18n="replace"></span></button>
-              <button type="button" class="button quiet media-fallback" data-icon="file" data-fallback><span data-i18n="chooseFiles"></span></button>
-              <button type="button" class="button quiet" data-icon="add" data-replace-both><span data-i18n="replaceBoth"></span></button>
-              <button type="button" class="button quiet media-fallback" data-icon="file" data-files-both><span data-i18n="replaceBothFiles"></span></button>
+              <button type="button" class="button quiet" data-icon="pin" data-pin><span></span><small class="time"></small></button>
+              <button type="button" class="button quiet" data-icon="mirror" data-mirror aria-pressed="false"><span data-i18n="mirror"></span><i data-icon="check"></i></button>
+              <button type="button" class="button quiet" data-icon="zoom" data-frame><span data-i18n="frame"></span></button>
+              <button type="button" class="button quiet" data-icon="camera" data-save-image aria-haspopup="dialog"><span data-i18n="saveImage"></span></button>
+              <div class="pick-row">
+                <button type="button" class="button quiet" data-icon="file" data-pick><span data-i18n="replace"></span></button>
+                <button type="button" class="button quiet media-fallback" data-fallback><span data-i18n="files"></span></button>
+              </div>
+              <div class="pick-row">
+                <button type="button" class="button quiet" data-icon="add" data-replace-both><span data-i18n="replaceBoth"></span></button>
+                <button type="button" class="button quiet media-fallback" data-files-both data-i18n-aria-label="replaceBothFiles"><span data-i18n="files"></span></button>
+              </div>
               <button type="button" class="button quiet danger" data-icon="remove" data-remove><span data-i18n="remove"></span></button>
             </div>
           </div>
@@ -975,6 +1130,7 @@
           <label><input type="radio" name="layout" value="auto" checked><span data-i18n="auto"></span></label>
           <label><input type="radio" name="layout" value="row" data-i18n-aria-label="row" data-i18n-title="row"><span data-icon="row"><span data-i18n="row"></span></span></label>
           <label><input type="radio" name="layout" value="column" data-i18n-aria-label="column" data-i18n-title="column"><span data-icon="column"><span data-i18n="column"></span></span></label>
+          <label><input type="radio" name="layout" value="overlay" data-i18n-aria-label="overlay" data-i18n-title="overlay"><span data-icon="overlay"><span data-i18n="overlay"></span></span></label>
         </div>
         <div class="views">
           <button type="button" class="button quiet" id="endSample" data-icon="remove" data-i18n-title="endSample" data-i18n-aria-label="endSample" hidden><span data-i18n="endSample"></span></button>
@@ -983,6 +1139,28 @@
         </div>
       </div>
       <div class="pair" id="pair" hidden></div>
+      <div class="comparison-tools" id="blendTools" role="group" data-i18n-aria-label="overlay" hidden>
+        <div class="mix-control">
+          <button type="button" class="button quiet" data-mix="0">A</button>
+          <input type="range" class="seek" id="blend" min="0" max="100" value="50" data-i18n-aria-label="blend">
+          <button type="button" class="button quiet" data-mix="100">B</button>
+        </div>
+        <button type="button" class="button" id="alternate" data-icon="alternate" aria-pressed="false" data-i18n-title="alternateHint"><span data-i18n="alternate"></span></button>
+        <button type="button" class="button" id="frameOverlay" data-icon="zoom" data-i18n-aria-label="frame" data-i18n-title="frame"><span data-i18n="frame"></span></button>
+      </div>
+      <div class="comparison-tools" id="frameTools" role="group" data-i18n-aria-label="frame" hidden>
+        <div class="frame-target">
+          <button type="button" class="button quiet" data-target="0">A</button>
+          <button type="button" class="button quiet" data-target="1">B</button>
+        </div>
+        <span class="hint" data-i18n="panHint"></span>
+        <div class="zoom-control">
+          <button type="button" class="button quiet square" id="zoomOut" data-icon="minus" data-i18n-aria-label="zoomOut" data-i18n-title="zoomOut"></button>
+          <button type="button" class="button quiet" id="resetView" data-icon="reset" data-i18n-title="resetView"><span></span></button>
+          <button type="button" class="button quiet square" id="zoomIn" data-icon="plus" data-i18n-aria-label="zoomIn" data-i18n-title="zoomIn"></button>
+        </div>
+        <button type="button" class="button secondary" id="finishFrame" data-i18n="done"></button>
+      </div>
       <div class="notice" id="notice" hidden>
         <span id="noticeText" role="status" aria-live="polite"></span>
         <button type="button" id="retryMuted" class="button" data-icon="mute" hidden><span data-i18n="retryMuted"></span></button>
@@ -1042,6 +1220,24 @@
           <button type="button" id="reset" class="button quiet" data-icon="earlier"><span data-i18n="reset"></span></button>
         </div>
       </div>
+      <dialog id="imageDialog" aria-labelledby="imageTitle">
+        <div class="dialog-header">
+          <h2 id="imageTitle" data-i18n="saveImage"></h2>
+          <button type="button" class="dialog-close" id="closeImage" data-icon="remove" data-i18n-aria-label="close"></button>
+        </div>
+        <div class="dialog-body">
+          <canvas id="previewImage" width="1" height="1" role="img" data-i18n-aria-label="imagePreview" hidden></canvas>
+          <p role="status" id="imageStatus"></p>
+          <label class="export-name">
+            <span data-i18n="filename"></span>
+            <span><input id="imageName" type="text" maxlength="120" autocomplete="off" spellcheck="false"><span aria-hidden="true">.png</span></span>
+          </label>
+          <div class="export-actions">
+            <button type="button" class="button quiet" id="cancelImage" data-i18n="cancel"></button>
+            <button type="button" class="button primary" id="downloadImage" data-icon="drop" disabled><span data-i18n="savePng"></span></button>
+          </div>
+        </div>
+      </dialog>
       <div class="sr-only" role="status" id="announcement" aria-live="polite"></div>
     </section>
     <!-- APP:END -->
@@ -1102,6 +1298,11 @@
       </ol>
       <h3 data-i18n="loop"></h3>
       <p data-i18n="helpLoop"></p>
+      <h3 data-i18n="helpCompare"></h3>
+      <p data-i18n="helpPin"></p>
+      <p data-i18n="helpOverlay"></p>
+      <p data-i18n="helpFrame"></p>
+      <p data-i18n="helpCapture"></p>
       <h3 data-i18n="keys"></h3>
       <p data-i18n="helpKeys"></p>
       <h3 data-i18n="helpPrivacyTitle"></h3>
@@ -1246,6 +1447,36 @@
 
       const translations = {
         "ja": {
+          "overlay": "重ねる",
+          "mirror": "左右反転",
+          "pin": "この動画を固定",
+          "unpin": "固定を解除",
+          "pinned": "動画{slot}を{time}で固定中",
+          "pinBlock": "動画{slot}を固定中です。変更するには「…」から固定を解除してください。",
+          "pinLast": "少し手前に戻してから固定してください。",
+          "files": "ファイル",
+          "blend": "重ねる割合",
+          "showOne": "{slot}だけを表示。もう一度押すと両方を表示",
+          "alternate": "交互",
+          "alternateHint": "約1秒ごとにAとBを交互に表示",
+          "frame": "拡大・移動",
+          "targetView": "動画{slot}の大きさと位置を調整",
+          "zoomIn": "拡大",
+          "zoomOut": "縮小",
+          "resetView": "倍率と位置を戻す",
+          "panHint": "ドラッグで移動、ピンチで拡大・縮小",
+          "saveImage": "比較画像を保存",
+          "imagePreview": "保存する比較画像",
+          "savePng": "PNGを保存",
+          "filename": "ファイル名",
+          "captureBusy": "画像を準備中…",
+          "captureFailed": "画像を作れませんでした。少し再生位置を変えて、もう一度お試しください。",
+          "downloadFailed": "ダウンロードを開始できません。ブラウザーの設定をご確認ください。",
+          "helpCompare": "見比べるときの操作",
+          "helpPin": "お手本の「…」で「この動画を固定」を選ぶと、相手を替えてもお手本と基準が残ります。基準がなければ今の時刻を使います。次の動画は先頭で止まります。",
+          "helpOverlay": "「重ねる」ではバーで2本の濃さを調整します。A・Bで片方だけを表示し、もう一度押すと重なります。「交互」で1秒ごとに切り替わります。時刻の位置合わせ中は2画面に戻ります。",
+          "helpFrame": "各動画の「…」に「左右反転」と「拡大・移動」があります。AかBを選び、ドラッグで移動、ピンチや＋・−で拡大縮小。倍率を押すと元に戻ります。重ね表示では映像を直接動かせます。調整中は矢印キーでも移動できます。",
+          "helpCapture": "どちらかの「…」で「比較画像を保存」を選ぶと、再生が止まります。映像だけを確認し、名前を付けてPNGで保存できます。",
           "player": "動画の比較",
           "choose": "動画を選ぶ",
           "chooseFiles": "ファイルから選択",
@@ -1346,7 +1577,7 @@
           "keys": "キーボード",
           "helpKeys": "スペースで再生・停止、左右キーで1秒移動。位置合わせ中は各バーの左右キーで0.05秒ずつ移動します。「元に戻す」が出ている間はCtrl+Z（Macは⌘Z）で取り消せます。Escでメニューを閉じるか、位置合わせや全画面を終了します。",
           "helpPrivacyTitle": "プライバシーと保存",
-          "helpPrivacyBody": "動画とファイル名は端末から送信されず、元の動画も変わりません。保存するのは表示言語だけです。再読み込みで動画の選択と設定が消えます。動画の変更や取り外しで基準と区間も消えます。",
+          "helpPrivacyBody": "動画とファイル名は端末から送信されず、元の動画も変わりません。自動で保存するのは表示言語だけです。比較画像は保存を選んだ場合だけ端末に書き出します。再読み込みで選択と設定が消え、動画を替えると区間と固定していない基準が消えます。",
           "helpNotesTitle": "形式と再生の制約",
           "helpFormats": "MP4、MOV、WebMなど、ブラウザーで再生でき、長さが分かり、位置を移動できる動画が対象です。同じ拡張子でも形式によって開けません。",
           "helpPrecision": "どちらかが終わると2本とも止まります。続きは「位置合わせ」で1本ずつ確認できます。フレーム単位の同期は保証されません。",
@@ -1363,11 +1594,41 @@
           "forward": "1秒進める",
           "muteSlot": "動画{slot}を消音",
           "listenSlot": "動画{slot}の音声を聞く",
-          "helpLayout": "配置は自動、左右、上下から選べます。表示を入れ替えても音声は同じ動画から出ます。",
+          "helpLayout": "配置は自動、左右、上下、重ねるから選べます。表示を入れ替えても音声は同じ動画から出ます。",
           "done": "完了",
           "audioSlot": "動画{slot}の音声"
         },
         "en": {
+          "overlay": "Overlay",
+          "mirror": "Mirror",
+          "pin": "Pin this video",
+          "unpin": "Unpin video",
+          "pinned": "Video {slot} pinned at {time}",
+          "pinBlock": "Video {slot} is pinned. Unpin it in the … menu before replacing it.",
+          "pinLast": "Move back from the end before pinning.",
+          "files": "Files",
+          "blend": "Blend between A and B",
+          "showOne": "Show {slot} alone. Press again to blend both.",
+          "alternate": "Alternate",
+          "alternateHint": "Alternate between A and B once a second",
+          "frame": "Zoom and pan",
+          "targetView": "Adjust the size and position of video {slot}",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "resetView": "Reset zoom and position",
+          "panHint": "Drag to move, pinch to zoom",
+          "saveImage": "Save comparison image",
+          "imagePreview": "Comparison preview",
+          "savePng": "Save PNG",
+          "filename": "File name",
+          "captureBusy": "Preparing the image…",
+          "captureFailed": "Couldn’t create the image. Try moving to another frame.",
+          "downloadFailed": "Couldn’t start the download. Check your browser settings.",
+          "helpCompare": "Comparing the two views",
+          "helpPin": "Choose Pin this video in the … menu to keep a reference while replacing the other clip. Its sync point (or current time if unaligned) is matched to the start of the next clip.",
+          "helpOverlay": "In Overlay, adjust the mix with the slider. Tap A or B to see one clip, then tap again to blend. Alternate switches every second. Align temporarily separates the two videos.",
+          "helpFrame": "Use … to mirror a clip or open Zoom and pan. Choose A or B, drag to move and pinch or use + and − to zoom. Tap the percentage to reset. In Overlay you can drag directly. Arrow keys move the selected image during adjustment.",
+          "helpCapture": "Select Save comparison image in either … menu to pause. Preview the picture without controls or filenames, edit its name and save it as a PNG.",
           "player": "Video comparison",
           "choose": "Choose videos",
           "chooseFiles": "Choose from files",
@@ -1468,7 +1729,7 @@
           "keys": "Keyboard",
           "helpKeys": "Space plays or pauses. Left and Right move one second, or 0.05 seconds on an individual slider in Align. While Undo is visible, press Ctrl+Z (⌘Z on Mac) to undo the alignment. Esc closes a menu, cancels alignment or exits full screen.",
           "helpPrivacyTitle": "Privacy and storage",
-          "helpPrivacyBody": "Videos and filenames stay on this device. Original files are unchanged. Only the language preference is saved. Reloading clears the session. Replacing or removing a video clears the sync point and loop.",
+          "helpPrivacyBody": "Videos and filenames stay on this device. Original files are unchanged. Only the language is remembered automatically. A PNG is created on your device only when requested. Reloading clears your session. Replacing a clip clears the loop and any unpinned sync point.",
           "helpNotesTitle": "Formats and playback limits",
           "helpFormats": "Choose seekable local videos with a known duration, such as MP4, MOV or WebM. Support depends on your browser and the codecs in each file.",
           "helpPrecision": "Both stop when either ends. Watch the rest separately in Align. Frame-perfect sync is not guaranteed.",
@@ -1485,7 +1746,7 @@
           "forward": "Forward 1 second",
           "muteSlot": "Mute video {slot}",
           "listenSlot": "Listen to video {slot}",
-          "helpLayout": "Choose Auto, Side by side or Stacked. Swapping the views keeps the same audio source.",
+          "helpLayout": "Choose Auto, Side by side, Stacked or Overlay. Swapping the views keeps the same audio source.",
           "done": "Done",
           "audioSlot": "Video {slot} audio"
         }
@@ -1662,19 +1923,27 @@
           if (panel) {
             panel.hidden = true;
             panel.style.removeProperty('--popover-shift-x');
+            panel.style.removeProperty('--popover-shift-y');
           }
           if (openTrigger === trigger) openTrigger = null;
           if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
         }
 
         function fitToViewport(panel) {
+          if (panel.hidden) return;
           panel.style.removeProperty('--popover-shift-x');
+          panel.style.removeProperty('--popover-shift-y');
           const margin = 12;
           const rect = panel.getBoundingClientRect();
           let shift = 0;
           if (rect.left < margin) shift += margin - rect.left;
           if (rect.right + shift > innerWidth - margin) shift -= (rect.right + shift) - (innerWidth - margin);
           if (shift) panel.style.setProperty('--popover-shift-x', `${Math.round(shift)}px`);
+          if (rect.bottom > innerHeight - margin) {
+            const above = panel.parentElement.getBoundingClientRect().top - rect.height - 2;
+            const top = above >= margin ? above : Math.max(margin, innerHeight - margin - rect.height);
+            panel.style.setProperty('--popover-shift-y', Math.round(top - rect.top) + 'px');
+          }
         }
 
         function open(trigger) {
@@ -1684,7 +1953,7 @@
           openTrigger = trigger;
           trigger.setAttribute('aria-expanded', 'true');
           panel.hidden = false;
-          requestAnimationFrame(() => fitToViewport(panel));
+          fitToViewport(panel);
         }
 
         function toggle(trigger) {
@@ -1722,6 +1991,7 @@
       const announce = text => put($('#announcement'), text);
       const seconds = n => String(Number(n.toFixed(3)));
       const emptyLoop = () => ({ start: null, end: null, enabled: false });
+      const originalView = () => ({ zoom: 1, x: 0, y: 0 });
 
       function stamp(time) {
         const total = Math.round(Math.max(0, time) * 100);
@@ -1779,6 +2049,7 @@
         find('.time-input').setAttribute('aria-describedby', 'timeError' + id);
         return {
           id, index, el, menu, find, stage: find('.media-stage'), picker: find('.slot-picker'),
+          mirror: false, view: originalView(),
           fileName: find('.file-name'), clock: find('.source-time'), bar: find('.seek'),
           clockButton: find('.clock'), input: find('.time-input'), draft: null, showError: false,
           speaker: find('.speaker'), solo: find('[data-solo]'), steps: el.querySelectorAll('[data-step]'),
@@ -1789,8 +2060,7 @@
       document.querySelectorAll('[data-icon]').forEach(el => icon(el, el.dataset.icon));
       // Keep the toast in the fullscreen subtree, without moving either video.
       $('.views').before(toast);
-      // At the smallest width, keep the exit visible as a text action after
-      // the transport instead of squeezing a fourth button into the toolbar.
+      // At the smallest width, place the sample exit below the transport.
       const narrow = matchMedia('(max-width: 385px)');
       function placeSampleExit() {
         if (narrow.matches) player.append($('#endSample'));
@@ -1802,10 +2072,13 @@
       const state = {
         anchors: [0, 0], aligned: false, time: 0, loop: emptyLoop(), loopOpen: false,
         editing: null, ended: false, audio: 'A', speed: 1, layout: 'auto', reversed: false,
-        notice: null, dragging: null, expanded: false, sample: null
+        notice: null, dragging: null, expanded: false, sample: null,
+        pin: null, mix: 50, lastMix: 50, framing: null, flash: null
       };
       const ready = slot => slot.phase === 'ready';
       const paired = () => slots.every(ready);
+      const overlay = () => paired() && !state.editing && state.layout === 'overlay';
+      const pinned = s => state.pin?.index === s.index;
       const left = () => -Math.min(...state.anchors);
       const right = () => Math.min(...slots.map((s, i) => s.duration - state.anchors[i]));
       const bound = t => clamp(t, left(), right());
@@ -1939,7 +2212,7 @@
           label(s.solo, soloLabel);
           if (ready(s)) {
             const action = paired() && !state.editing ? playLabel : soloLabel;
-            s.stage.setAttribute('aria-label', s.name + ' · ' + action);
+            s.stage.setAttribute('aria-label', (overlay() ? translate('overlay') : s.name) + ' · ' + action);
           }
         }
         paintAdjustment();
@@ -1982,9 +2255,7 @@
             s.stage.removeAttribute('aria-label');
           }
           s.find('.app-popover').hidden = s.phase === 'empty';
-          label(s.menu, txt('actions', data) + ' · ' + name);
-          s.find('[data-replace-both]').hidden = !both;
-          s.find('[data-files-both]').hidden = !both;
+          paintMenu(s);
           s.picker.hidden = ready(s);
           put(s.find('.slot-feedback'), s.error ? txt(s.error, data) : s.phase === 'loading' ? txt('loading', data) : '');
           const pick = s.phase === 'empty' ? (slots.some(ready) ? 'chooseOne' : 'choose') : 'replace';
@@ -2017,8 +2288,481 @@
         paintActions();
         paintTimes();
         paintFullscreen();
+        paintComparison();
         scheduleLayout();
       }
+
+      // A pin protects a source across changes to its peer. It never pauses
+      // that source during paired playback or locks the audio selection.
+      function paintMenu(s) {
+        const pin = pinned(s);
+        const popup = s.find('.app-popover');
+        const details = [txt('actions', { slot: s.id }), s.name];
+        if (pin) details.push(txt('pinned', { slot: s.id, time: stamp(state.pin.time) }));
+        if (s.mirror) details.push(translate('mirror'));
+        label(s.menu, details.join(' · '));
+        s.menu.querySelector('[data-icon=pin]').hidden = !pin;
+        s.menu.querySelector('[data-icon=mirror]').hidden = !s.mirror;
+        popup.classList.toggle('has-changes', pin || s.mirror);
+        s.find('[data-pin]').hidden = !ready(s) || !!state.editing;
+        put(s.find('[data-pin] span'), translate(pin ? 'unpin' : 'pin'));
+        put(s.find('[data-pin] small'), pin ? stamp(state.pin.time) : '');
+        s.find('[data-pin]').setAttribute('aria-pressed', String(pin));
+        s.find('[data-mirror]').hidden = !ready(s);
+        s.find('[data-mirror]').setAttribute('aria-pressed', String(s.mirror));
+        s.find('[data-frame]').hidden = !paired() || !!state.editing;
+        s.find('[data-save-image]').hidden = !paired();
+        s.find('.pick-row').hidden = pin;
+        s.find('[data-remove]').hidden = pin;
+        s.find('[data-replace-both]').parentElement.hidden = !paired() || !!state.pin;
+      }
+
+      function rejectPinnedChange() {
+        notify('pinBlock', ids[state.pin.index]);
+      }
+      function togglePin(s) {
+        if (!ready(s) || state.editing) return;
+        if (pinned(s)) {
+          state.pin = null;
+        } else {
+          const time = state.aligned ? state.anchors[s.index] : s.video.currentTime;
+          if (time >= s.duration) return notify('pinLast');
+          state.pin = { index: s.index, time };
+          announce(txt('pinned', { slot: s.id, time: stamp(time) }));
+        }
+        discardUndo();
+        if (['pinBlock', 'pinLast'].includes(state.notice?.key)) notify(null);
+        slots.forEach(paintMenu);
+      }
+
+      for (const s of slots) {
+        function menuAction(selector, action) {
+          s.find(selector).addEventListener('click', () => {
+            window.AppPopoverMenu.close(s.menu, { restoreFocus: true });
+            action();
+          });
+        }
+        menuAction('[data-pin]', () => togglePin(s));
+        menuAction('[data-mirror]', () => {
+          if (!ready(s)) return;
+          s.mirror = !s.mirror;
+          paintMenu(s);
+          paintView(s);
+        });
+        menuAction('[data-frame]', () => startFraming(s.index));
+        menuAction('[data-save-image]', () => openImage(s));
+      }
+
+      const blend = $('#blend');
+      const mixButtons = [...player.querySelectorAll('[data-mix]')];
+      const frameButtons = [...player.querySelectorAll('[data-target]')];
+      const topIndex = () => state.reversed ? 0 : 1;
+      const visibleMix = () => state.flash === null ? state.mix : 100 * state.flash;
+      let alternator = 0;
+
+      function paintBlend() {
+        const value = visibleMix();
+        const upper = topIndex();
+        for (const s of slots) {
+          const percent = s.index === 0 ? 100 - value : value;
+          const button = mixButtons[s.index];
+          button.dataset.amount = percent + '%';
+          button.setAttribute('aria-pressed', String(percent === 100));
+          label(button, txt('showOne', { slot: s.id }));
+          s.el.style.setProperty('--col', s.index === upper ? 2 : 1);
+          s.el.style.setProperty('--alpha', s.index === upper ? percent / 100 : 1);
+        }
+        $('#alternate').setAttribute('aria-pressed', String(state.flash !== null));
+        setSeek(blend, value, 'A ' + (100 - value) + '%, B ' + value + '%');
+      }
+      function stopAlternating() {
+        if (state.flash === null) return;
+        clearInterval(alternator);
+        state.flash = null;
+        paintBlend();
+      }
+      function changeBlend(percent) {
+        stopAlternating();
+        state.mix = percent;
+        if (percent > 0 && percent < 100) state.lastMix = percent;
+        paintBlend();
+      }
+      $('#alternate').addEventListener('click', () => {
+        if (state.flash !== null) return stopAlternating();
+        state.flash = 0;
+        paintBlend();
+        alternator = setInterval(() => {
+          state.flash = 1 - state.flash;
+          paintBlend();
+        }, 1000);
+      });
+      blend.addEventListener('input', () => changeBlend(blend.valueAsNumber));
+      for (const b of mixButtons) b.addEventListener('click', () => {
+        const value = Number(b.dataset.mix);
+        changeBlend(value === visibleMix() && state.flash === null ? state.lastMix : value);
+      });
+
+      function paintComparison() {
+        const stacked = overlay();
+        $('.mix-control').classList.toggle('reversed', state.reversed);
+        $('.frame-target').classList.toggle('reversed', state.reversed);
+        $('#blendTools').hidden = !stacked || !!state.framing;
+        $('#frameTools').hidden = !state.framing;
+        $('[name=layout][value=overlay]').disabled = !paired() || !!state.editing;
+        if (state.editing && state.layout === 'overlay') $('[name=layout][value=auto]').checked = true;
+        for (const s of slots) {
+          const behind = stacked && s.index !== topIndex();
+          if (ready(s)) s.stage.tabIndex = behind ? -1 : 0;
+          if (behind) s.stage.setAttribute('aria-hidden', 'true');
+          else s.stage.removeAttribute('aria-hidden');
+          s.stage.classList.toggle('movable', !!state.framing && (stacked || s.index === state.framing.index));
+        }
+        paintBlend();
+        paintZoom();
+      }
+      function resetComparison() {
+        stopAlternating();
+        cancelGesture();
+        state.framing = null;
+        state.mix = state.lastMix = 50;
+        closeImage(true);
+      }
+
+      // Store the pan in fractions of the unzoomed, contained image. Rotations,
+      // layout changes and high-resolution export use the same center and scale.
+      function viewBox(s, width, height, view = s.view) {
+        const fitW = Math.min(width, height * s.aspect);
+        const fitH = fitW / s.aspect;
+        const w = fitW * view.zoom;
+        const h = fitH * view.zoom;
+        // Keep a piece of even a very thin image available to drag back.
+        const limitX = width / 2 + w / 2 - Math.min(40, w / 2);
+        const limitY = height / 2 + h / 2 - Math.min(40, h / 2);
+        return {
+          w, h, fitW, fitH,
+          dx: clamp(view.x * fitW, -limitX, limitX),
+          dy: clamp(view.y * fitH, -limitY, limitY)
+        };
+      }
+      function paintView(s) {
+        if (!ready(s)) return;
+        const { width, height } = s.stage.getBoundingClientRect();
+        const { dx, dy } = viewBox(s, width, height);
+        const zoom = s.view.zoom;
+        s.video.style.transform = !dx && !dy && zoom === 1 && !s.mirror ? '' :
+          `translate(${dx}px, ${dy}px) scale(${s.mirror ? -zoom : zoom}, ${zoom})`;
+      }
+      function paintZoom() {
+        if (!state.framing) return;
+        const active = state.framing.index;
+        for (const s of slots) {
+          frameButtons[s.index].setAttribute('aria-pressed', String(active === s.index));
+          label(frameButtons[s.index], txt('targetView', { slot: s.id }));
+        }
+        const { zoom } = slots[active].view;
+        $('#zoomOut').disabled = zoom <= .5;
+        $('#zoomIn').disabled = zoom >= 4;
+        const percent = Math.round(zoom * 100) + '%';
+        put($('#resetView span'), percent);
+        $('#resetView').setAttribute('aria-label', percent + ' · ' + translate('resetView'));
+      }
+      function startFraming(index, focus = true) {
+        if (!paired() || state.editing) return;
+        stop();
+        stopAlternating();
+        state.framing ??= { views: slots.map(s => ({ ...s.view })), mix: state.mix };
+        if (overlay() && state.mix === (index ? 0 : 100)) changeBlend(state.lastMix);
+        state.framing.index = index;
+        paintComparison();
+        scheduleLayout();
+        if (focus) {
+          const stage = slots[overlay() ? topIndex() : index].stage;
+          stage.focus({ preventScroll: true });
+          announce(txt('targetView', { slot: ids[index] }) + '. ' + translate('panHint'));
+        }
+      }
+      function finishFraming(cancel = false) {
+        if (!state.framing) return;
+        cancelGesture();
+        if (cancel) {
+          state.mix = state.framing.mix;
+          slots.forEach(s => { s.view = state.framing.views[s.index]; });
+        }
+        state.framing = null;
+        paintComparison();
+        scheduleLayout();
+      }
+      function defaultTarget() {
+        if (state.mix === 100) return 1;
+        if (state.mix === 0) return 0;
+        return state.pin ? 1 - state.pin.index : topIndex();
+      }
+      $('#frameOverlay').addEventListener('click', () => startFraming(defaultTarget()));
+      frameButtons.forEach((b, i) => b.addEventListener('click', () => startFraming(i)));
+      $('#finishFrame').addEventListener('click', () => {
+        finishFraming();
+        (overlay() ? $('#frameOverlay') : play).focus({ preventScroll: true });
+      });
+
+      // Apply a pan and a zoom together, retaining the image location under
+      // the user's fingers. Both focus points are relative to the stage center.
+      function transformView(s, from, zoom, x = 0, y = 0, nextX = x, nextY = y) {
+        const { width, height } = s.stage.getBoundingClientRect();
+        if (!width || !height) return;
+        const old = viewBox(s, width, height, from);
+        const level = clamp(Math.round(zoom * 10000) / 10000, .5, 4);
+        const ratio = level / from.zoom;
+        const view = {
+          zoom: level,
+          x: (nextX + (old.dx - x) * ratio) / old.fitW,
+          y: (nextY + (old.dy - y) * ratio) / old.fitH
+        };
+        const box = viewBox(s, width, height, view);
+        s.view = { zoom: level, x: box.dx / box.fitW, y: box.dy / box.fitH };
+        paintView(s);
+        paintZoom();
+      }
+      function nudgeView(dx, dy, delta = 0) {
+        const s = slots[state.framing.index];
+        transformView(s, s.view, s.view.zoom + delta, 0, 0, dx, dy);
+      }
+      $('#zoomIn').addEventListener('click', () => nudgeView(0, 0, .1));
+      $('#zoomOut').addEventListener('click', () => nudgeView(0, 0, -.1));
+      $('#resetView').addEventListener('click', () => {
+        const s = slots[state.framing.index];
+        s.view = originalView();
+        paintView(s);
+        paintZoom();
+      });
+
+      let gesture = null;
+      function cancelGesture() {
+        const old = gesture;
+        gesture = null;
+        if (old) for (const id of old.points.keys()) {
+          if (old.stage.hasPointerCapture(id)) old.stage.releasePointerCapture(id);
+        }
+      }
+      function touchCenter(g) {
+        const [a, b = a] = g.points.values();
+        const box = g.stage.getBoundingClientRect();
+        return {
+          x: (a.x + b.x - box.width) / 2 - box.left,
+          y: (a.y + b.y - box.height) / 2 - box.top,
+          distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+        };
+      }
+      function rebase(g) {
+        g.origin = touchCenter(g);
+        g.view = g.slot.view;
+      }
+      function bindViewGestures(s) {
+        const stage = s.stage;
+        let dragged = false;
+        stage.addEventListener('pointerdown', event => {
+          if (event.button !== 0) return;
+          dragged = false;
+          if (!overlay() && state.framing?.index !== s.index) return;
+          if (gesture && (gesture.stage !== stage || gesture.points.size >= 2)) return;
+          const target = overlay() ? slots[state.framing?.index ?? defaultTarget()] : s;
+          gesture ??= { stage, slot: target, points: new Map(), moving: false };
+          gesture.points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+          stage.setPointerCapture(event.pointerId);
+          rebase(gesture);
+          if (gesture.points.size === 2) gesture.moving = dragged = true;
+        });
+        stage.addEventListener('pointermove', event => {
+          const g = gesture;
+          if (g?.stage !== stage || !g.points.has(event.pointerId)) return;
+          g.points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+          const t = touchCenter(g), p = g.origin;
+          if (!g.moving && Math.hypot(t.x - p.x, t.y - p.y) < 5) return;
+          g.moving = dragged = true;
+          if (!state.framing) startFraming(g.slot.index, false);
+          const factor = g.points.size === 2 ? t.distance / p.distance : 1;
+          transformView(g.slot, g.view, g.view.zoom * factor, p.x, p.y, t.x, t.y);
+        });
+        function end(event) {
+          if (gesture?.stage !== stage || !gesture.points.delete(event.pointerId)) return;
+          if (gesture.points.size) rebase(gesture);
+          else gesture = null;
+        }
+        for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(name, end);
+        stage.addEventListener('click', event => {
+          if (dragged && event.detail) event.stopImmediatePropagation();
+        }, true);
+        stage.addEventListener('wheel', event => {
+          if (!state.framing || (!overlay() && state.framing.index !== s.index) || event.ctrlKey || event.metaKey) return;
+          event.preventDefault();
+          const slot = slots[state.framing.index];
+          const box = stage.getBoundingClientRect();
+          transformView(slot, slot.view, slot.view.zoom * (event.deltaY > 0 ? .9 : 1.1),
+            event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+        }, { passive: false });
+      }
+      slots.forEach(bindViewGestures);
+      window.addEventListener('resize', cancelGesture);
+
+      // Capture the current composition locally. A short-lived second canvas
+      // keeps the opacity of the entire upper layer, including its letterbox.
+      const imageDialog = $('#imageDialog');
+      const preview = $('#previewImage');
+      // WebKit can defer drawImage until PNG encoding. Keep the source canvas
+      // intact until the encoder has read the preview or the user cancels it.
+      const buffer = document.createElement('canvas');
+      const imageName = $('#imageName');
+      const save = $('#downloadImage');
+      const imageStatus = $('#imageStatus');
+      const defaultName = 'comparison';
+      imageName.value = defaultName;
+      let captureId = 0;
+      let imageBlob = null;
+      let imageTrigger = null;
+
+      // Adapted from components/file-export.html for fixed PNG output.
+      function pngName(value) {
+        const base = value.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '-').trim()
+          .replace(/[. ]+$/g, '').replace(/(?:\.png)+$/i, '').trim().replace(/[. ]+$/g, '')
+          .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i, '$1-file');
+        const chars = Array.from(base).slice(0, 120);
+        const encoder = new TextEncoder();
+        while (encoder.encode(chars.join('')).length > 236) chars.pop();
+        return (chars.join('').replace(/[. ]+$/g, '') || defaultName) + '.png';
+      }
+      function drawStill() {
+        const { width, height } = slots[0].stage.getBoundingClientRect();
+        if (!width || !height) throw Error('Empty stage');
+        const placement = pair.dataset.placement;
+        const cols = placement === 'row' ? 2 : 1;
+        const rows = placement === 'column' ? 2 : 1;
+        const boxes = slots.map(s => viewBox(s, width, height));
+        // Trim shared letterboxing in split layouts, especially in Stacked
+        // on a wide screen. Keep the common center, intentional zoom-out and
+        // every visible pixel of a shifted or enlarged frame.
+        const frameW = placement === 'overlay' ? width : Math.min(width,
+          Math.max(...boxes.map(b => Math.max(b.fitW, b.w + 2 * Math.abs(b.dx)))));
+        const frameH = placement === 'overlay' ? height : Math.min(height,
+          Math.max(...boxes.map(b => Math.max(b.fitH, b.h + 2 * Math.abs(b.dy)))));
+        const nativeScale = Math.max(...slots.map(s => s.video.videoWidth / boxes[s.index].fitW));
+        const scale = Math.min(nativeScale, 3840 / Math.max(frameW * cols, frameH * rows),
+          Math.sqrt(8294400 / (frameW * frameH * cols * rows)));
+        const w = Math.max(1, Math.round(frameW * scale));
+        const h = Math.max(1, Math.min(Math.round(frameH * scale), Math.floor(8294400 / (w * cols * rows))));
+        preview.width = w * cols;
+        preview.height = h * rows;
+        const options = { alpha: false, willReadFrequently: true };
+        const output = preview.getContext('2d', options);
+        if (placement === 'overlay') {
+          buffer.width = w;
+          buffer.height = h;
+        }
+        const order = state.reversed ? [slots[1], slots[0]] : slots;
+        for (const [i, s] of order.entries()) {
+          const box = boxes[s.index];
+          const upper = placement === 'overlay' && i === 1;
+          // Draw split views straight to independent cells. Reusing one
+          // mutable source for both can duplicate the last frame in WebKit.
+          const ctx = upper ? buffer.getContext('2d', options) : output;
+          ctx.save();
+          ctx.translate(cols === 2 ? w * i : 0, rows === 2 ? h * i : 0);
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          ctx.clip();
+          ctx.fillStyle = '#111';
+          ctx.fillRect(0, 0, w, h);
+          ctx.scale(w / frameW, h / frameH);
+          ctx.translate(frameW / 2 + box.dx, frameH / 2 + box.dy);
+          if (s.mirror) ctx.scale(-1, 1);
+          ctx.drawImage(s.video, -box.w / 2, -box.h / 2, box.w, box.h);
+          ctx.restore();
+          if (upper) {
+            output.globalAlpha = (s.index === 1 ? visibleMix() : 100 - visibleMix()) / 100;
+            output.drawImage(buffer, 0, 0);
+          }
+        }
+      }
+      function closeImage(resetName = false) {
+        ++captureId;
+        imageBlob = null;
+        save.disabled = preview.hidden = true;
+        preview.width = preview.height = 1;
+        buffer.width = buffer.height = 1;
+        if (resetName) imageName.value = defaultName;
+        if (imageDialog.open) imageDialog.close();
+        if (!resetName && imageTrigger?.isConnected) imageTrigger.focus({ preventScroll: true });
+        imageTrigger = null;
+      }
+      function openImage(source) {
+        if (!paired() || imageDialog.open) return;
+        stop();
+        cancelGesture();
+        if (state.flash !== null) changeBlend(visibleMix());
+        const token = ++captureId;
+        imageTrigger = source.menu;
+        imageStatus.classList.remove('error');
+        put(imageStatus, translate('captureBusy'));
+        save.disabled = preview.hidden = true;
+        imageDialog.showModal();
+        const started = performance.now();
+        function fail() {
+          if (captureId !== token) return;
+          buffer.width = buffer.height = 1;
+          imageStatus.classList.add('error');
+          put(imageStatus, translate('captureFailed'));
+        }
+        function draw() {
+          if (captureId !== token || !imageDialog.open) return;
+          if (!paired() || performance.now() - started > 5000) return fail();
+          // Pausing after a seek can leave one decoder a frame behind.
+          if (slots.some(s => s.video.seeking || s.video.readyState < 2)) return requestAnimationFrame(draw);
+          try {
+            drawStill();
+            preview.toBlob(blob => {
+              if (captureId !== token || !imageDialog.open) return;
+              if (!blob?.size || blob.type !== 'image/png') return fail();
+              buffer.width = buffer.height = 1;
+              imageBlob = blob;
+              put(imageStatus, preview.width + ' × ' + preview.height + ' px');
+              save.disabled = preview.hidden = false;
+            }, 'image/png');
+          } catch { fail(); }
+        }
+        requestAnimationFrame(draw);
+      }
+      $('#closeImage').addEventListener('click', () => closeImage());
+      $('#cancelImage').addEventListener('click', () => closeImage());
+      imageDialog.addEventListener('cancel', e => { e.preventDefault(); closeImage(); });
+      imageDialog.addEventListener('click', e => {
+        if (e.target !== imageDialog) return;
+        const r = imageDialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeImage();
+      });
+      imageName.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          save.click();
+        }
+      });
+      save.addEventListener('click', () => {
+        if (!imageBlob || !imageDialog.open) return;
+        const a = document.createElement('a');
+        try {
+          a.download = pngName(imageName.value);
+          imageName.value = a.download.slice(0, -4);
+          a.href = URL.createObjectURL(imageBlob);
+          a.hidden = true;
+          imageDialog.append(a);
+          a.click();
+          closeImage();
+        } catch {
+          imageStatus.classList.add('error');
+          put(imageStatus, translate('downloadFailed'));
+        } finally {
+          const url = a.href;
+          a.remove();
+          if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+      });
 
       // Measure OUTSIDE the media boxes. The comparison is the smaller visible
       // video area for each candidate, excluding object-fit letterboxing.
@@ -2055,7 +2799,8 @@
             $('.timeline').offsetHeight + controls.offsetHeight - panelHeight;
           const head = Math.max(...slots.map(s => s.find('.slot-head').offsetHeight)) + (landscape ? 0 : 4);
           const overhead = head + (editing ? Math.max(...slots.map(s => s.find('.solo').offsetHeight)) + 6 : 0);
-          const minimum = height < 500 || compactHeight ? 104 : 116;
+          const minimum = landscape && state.framing && !overlay() && height < 345
+            ? 76 : height < 571 || compactHeight ? 104 : 116;
           const ratios = slots.map(s => s.aspect);
           const measure = (row, available, perSlot) => {
             const w = row ? (width - gap) / 2 : width;
@@ -2064,7 +2809,7 @@
             const area = Math.min(...ratios.map(r => Math.min(w, h * r) ** 2 / r));
             return { area, height: Math.min(h, Math.max(...ratios.map(r => w / r))) };
           };
-          let placement = state.layout;
+          let placement = editing && state.layout === 'overlay' ? 'auto' : state.layout;
           if (!both) placement = width >= 600 || (landscape && width >= 420) ? 'row' : 'column';
           else if (placement === 'auto') {
             // Compare layouts with the same base controls even in the alignment editor.
@@ -2074,10 +2819,29 @@
               row.area > column.area ? 'row' : 'column';
           }
           pair.dataset.placement = placement;
-          const singleWidth = placement === 'row' ? (width - gap) / 2 : width;
-          const h = both ? measure(placement === 'row', room - tools, overhead).height :
-            Math.min(landscape ? height - head - 72 : width >= 600 ? 320 : 240, singleWidth * 9 / 16);
-          player.style.setProperty('--frame-height', Math.max(minimum, Math.round(h)) + 'px');
+          const strip = state.framing ? $('#frameTools') : $('#blendTools');
+          const extra = strip.hidden ? 0 : strip.offsetHeight + parseFloat(getComputedStyle(strip).marginTop);
+          const available = room - tools - extra;
+          let h;
+          if (!both) {
+            const singleWidth = placement === 'row' ? (width - gap) / 2 : width;
+            h = Math.min(landscape ? height - head - 72 : width >= 600 ? 320 : 240, singleWidth * 9 / 16);
+          } else if (placement === 'overlay') {
+            // A stable shared aspect keeps registered subjects together through
+            // rotation and swaps, including a portrait + landscape combination.
+            const aspect = Math.sqrt(ratios[0] * ratios[1]);
+            const side = parseFloat(getComputedStyle(pair).getPropertyValue('--side-space'));
+            const frameWidth = side ? width - 2 * (side + gap) : width;
+            h = Math.max(minimum, Math.min(available - (side ? 0 : head), frameWidth / aspect));
+            pair.style.setProperty('--overlay-width', Math.min(frameWidth, h * aspect) + 'px');
+          } else {
+            h = measure(placement === 'row', available, overhead).height;
+          }
+          // Preserve fractional CSS pixels in Overlay: rounding only the height
+          // would add a row of letterboxing to a native-resolution PNG.
+          const frameHeight = placement === 'overlay' ? h : Math.round(h);
+          player.style.setProperty('--frame-height', Math.max(minimum, frameHeight) + 'px');
+          slots.forEach(paintView);
           // Give the pair the height of the screen on rotation. The header stays
           // reachable by scrolling up, and subsequent control changes never scroll it.
           if (both && landscape && !shortLandscape && !state.expanded && !document.querySelector('dialog[open]')) {
@@ -2133,6 +2897,9 @@
       }
 
       function release(s) {
+        if (pinned(s)) state.pin = null;
+        s.mirror = false;
+        s.view = originalView();
         ++s.generation;
         clearTimeout(s.timeout);
         clearTimeout(s.seekTimer);
@@ -2152,6 +2919,8 @@
       function resetPair() {
         stop(false);
         discardUndo();
+        resetComparison();
+        if (state.pin) move(slots[state.pin.index], state.pin.time);
         for (const s of slots) {
           s.draft = null;
           s.showError = false;
@@ -2194,7 +2963,7 @@
         on('error', () => {
           // A host may advertise a codec it cannot actually decode. Try the
           // other bundled format once, never after the user has changed a file.
-          if (state.sample?.retry) loadSample(state.sample.format === 'mp4' ? 'webm' : 'mp4', false);
+          if (state.sample?.retry && !state.pin) loadSample(state.sample.format === 'mp4' ? 'webm' : 'mp4', false);
           else fail('invalid');
         });
         on('loadedmetadata', () => {
@@ -2208,6 +2977,10 @@
           setRate(state.speed);
           if (firstLoad && paired()) {
             stop(false);
+            if (state.pin) {
+              state.anchors[state.pin.index] = state.pin.time;
+              state.aligned = true;
+            }
             setPairTime(0);
             announce(translate('ready'));
           }
@@ -2222,6 +2995,7 @@
         on('durationchange', () => {
           if (!ready(s) || !Number.isFinite(video.duration) || video.duration <= 0 || s.duration === video.duration) return;
           s.duration = video.duration;
+          if (pinned(s) && state.pin.time >= s.duration) state.pin = null;
           if (paired() && state.anchors[s.index] >= s.duration) {
             resetPair();
             setPairTime(0);
@@ -2263,6 +3037,10 @@
           notify(index === null ? 'onlyTwo' : 'onlyOne');
           return;
         }
+        if (state.pin) {
+          if (files.length > 1 || index === state.pin.index) return rejectPinnedChange();
+          index = 1 - state.pin.index;
+        }
         if (index === null && files.length === 1) {
           if (paired()) return notify('pickPair');
           const available = slots.find(s => s.phase === 'empty' || s.phase === 'error');
@@ -2303,8 +3081,8 @@
         $('#pickVideos').focus();
       });
 
-      // A two-file drop always opens a pair. A single drop on a video targets
-      // only that file. Canceling a picker must preserve the existing session.
+      // A single drop on an individual video targets only that slot.
+      // Canceling a picker must preserve the existing session.
       function bindInput(input, index, ...buttons) {
         for (const button of buttons) button.addEventListener('click', () => {
           window.AppPopoverMenu.closeAll();
@@ -2323,6 +3101,7 @@
         bindInput(s.find('[data-unrestricted]'), s.index, ...s.el.querySelectorAll('[data-fallback]'));
         s.find('[data-remove]').addEventListener('click', () => {
           window.AppPopoverMenu.closeAll();
+          if (pinned(s)) return rejectPinnedChange();
           resetPair();
           release(s);
           render();
@@ -2333,12 +3112,23 @@
       function clearDrag() {
         document.querySelector('[data-dragging]')?.removeAttribute('data-dragging');
       }
+      // The shared overlay belongs to both clips. Its invisible upper layer
+      // must not decide which file a drop would replace.
+      const dropSlot = target => overlay() && target.closest('.media-stage') ? null : target.closest('.slot');
       document.addEventListener('dragover', event => {
         if (!Array.from(event.dataTransfer.types).includes('Files')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
-        const target = event.dataTransfer.items.length === 2 && !pair.hidden ? pair :
-          event.target.closest('[data-drop]') || (pair.hidden ? $('.batch') : player);
+        const blocked = state.pin && (event.dataTransfer.items.length > 1 ||
+          dropSlot(event.target) === slots[state.pin.index].el);
+        if (blocked) {
+          event.dataTransfer.dropEffect = 'none';
+          clearDrag();
+          return;
+        }
+        const slot = dropSlot(event.target);
+        const target = pair.hidden ? $('.batch') : event.dataTransfer.items.length === 2 ? pair :
+          slot || (overlay() || state.pin ? pair : player);
         if (!target.hasAttribute('data-dragging')) {
           clearDrag();
           target.setAttribute('data-dragging', '');
@@ -2349,7 +3139,7 @@
         clearDrag();
         event.preventDefault();
         if (document.querySelector('dialog[open]')) return;
-        const target = event.target.closest('.slot');
+        const target = dropSlot(event.target);
         const files = Array.from(event.dataTransfer.files || []);
         selectFiles(files, target && files.length === 1 ? ids.indexOf(target.dataset.slot) : null);
       });
@@ -2615,11 +3405,15 @@
       for (const radio of player.querySelectorAll('[name="layout"]')) {
         radio.addEventListener('change', () => {
           if (!radio.checked) return;
+          stopAlternating();
+          cancelGesture();
+          state.framing = null;
           state.layout = radio.value;
-          scheduleLayout();
+          render();
         });
       }
       $('#swap').addEventListener('click', () => {
+        cancelGesture();
         state.reversed = !state.reversed;
         render();
       });
@@ -2744,6 +3538,7 @@
 
       function snapshot() {
         return { anchors: [...state.anchors], aligned: state.aligned, time: state.time, ended: state.ended,
+          pin: state.pin && { ...state.pin },
           loop: { ...state.loop }, loopOpen: state.loopOpen, audio: state.audio };
       }
       function discardUndo() {
@@ -2779,6 +3574,8 @@
       function openAdjustment() {
         if (!paired()) return;
         stop();
+        stopAlternating();
+        finishFraming();
         discardUndo();
         state.notice = state.dragging = null;
         for (const s of slots) {
@@ -2797,6 +3594,7 @@
         const anchors = reset ? [0, 0] : slots.map(s => s.video.currentTime);
         const changed = saved.aligned === reset || anchors.some((v, i) => Math.abs(v - saved.anchors[i]) > .0001);
         state.anchors = anchors;
+        if (state.pin) state.pin.time = anchors[state.pin.index];
         state.aligned = !reset;
         state.editing = state.notice = null;
         if (changed || reset) {
@@ -2860,7 +3658,11 @@
           return;
         }
         if (event.key === 'Escape') {
-          if (state.editing) restore(state.editing);
+          if (state.framing) {
+            finishFraming(true);
+            (overlay() ? $('#frameOverlay') : play).focus({ preventScroll: true });
+          } else if (state.flash !== null) stopAlternating();
+          else if (state.editing) restore(state.editing);
           else if (state.loopOpen && !state.expanded) {
             $('#loopOptions').click();
             $('#loopOptions').focus({ preventScroll: true });
@@ -2869,7 +3671,16 @@
           event.preventDefault();
           return;
         }
-        if (!paired() || state.editing || event.target.closest('input:not([type=range]), select, a, summary, textarea, [contenteditable]')) return;
+        if (!paired() || state.editing || event.target.closest('input, select, a, summary, textarea, [contenteditable]') && event.target !== seek) return;
+        if (state.framing && event.target !== seek) {
+          const step = event.shiftKey ? 10 : 1;
+          const arrows = { ArrowLeft: [-step,0], ArrowRight: [step,0], ArrowUp: [0,-step], ArrowDown: [0,step] };
+          if (Object.hasOwn(arrows, event.key)) {
+            event.preventDefault();
+            nudgeView(...arrows[event.key]);
+            return;
+          }
+        }
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           seekPair(state.time + (event.key === 'ArrowLeft' ? -1 : 1), !!current);
@@ -2880,12 +3691,17 @@
       });
       function suspend() {
         state.dragging = null;
+        stopAlternating();
+        cancelGesture();
         stop();
       }
       document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
       window.addEventListener('pagehide', event => {
         suspend();
-        if (!event.persisted) slots.forEach(release);
+        if (!event.persisted) {
+          closeImage(true);
+          slots.forEach(release);
+        }
       });
       document.addEventListener('app:languagechange', () => {
         render();

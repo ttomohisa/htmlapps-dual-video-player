@@ -27,6 +27,16 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 
 The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
 
+## Comparison and local images
+
+Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Loss of the partner clears the loop and invalidates any pending capture.
+
+The overlay stacks both stages in one CSS grid cell without moving the media elements. Their common aspect ratio is the geometric mean of the two intrinsic ratios. A swap changes the stacking order and mirrors the slider direction while preserving A’s and B’s shares. Alternation temporarily overrides that mix. View transforms are separate from time alignment.
+
+`viewBox` fits the browser-oriented intrinsic size (`videoWidth` and `videoHeight`) to each CSS frame, then applies zoom and translation relative to the fitted image. CSS transforms and canvas drawing use the same center and scale. The PNG uses intrinsic pixels and the frame geometry, independent of device pixel ratio. Split views discard only common outer letterboxing. A shared overlay can use a second canvas to blend the entire upper layer, including its margins. Each output is limited to 3,840 pixels per edge and 8,294,400 total pixels.
+
+Export pauses playback, waits for both seeks to settle, and checks a capture token when encoding finishes. It enables download only for the current PNG. Closing the dialog or replacing a video releases the preview and invalidates pending encoding. A short-lived Blob URL is created on explicit save. The filename follows the normalization rules in `components/file-export.html`.
+
 ## Reusable component layer
 
 `components/` contains reusable source snippets for common UI and connection patterns. These files are not loaded at runtime and are not a separate bundle layer. An app copies or adapts the needed CSS, HTML, and JavaScript into `src/index.template.html`, preserving the one-file runtime model. Most components are dependency-free; dependency-aware components use the same pinned embedded-asset pipeline as the rest of the app.

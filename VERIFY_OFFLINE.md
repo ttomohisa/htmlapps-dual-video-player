@@ -9,7 +9,10 @@ Start with **Try sample videos**, play both clips by tapping either one, then cl
 5. With the 18s clip in A and the 7.2s clip in B, tap the times above the videos and enter `12.4` for A and `00:03.20` for B. Select **Align here**. The shared range is −3.20s to +4.00s. Check that the lead-in starts at 10.40s and 1.20s. The common end should hold 16.40s and 7.20s.
 6. Set the start and end of a range at least 0.3s long. Check that repeat activates and the videos stay in place. Seek outside that range. Check that the marks remain. Change alignment, undo, then replace only B with an invalid file. A should remain available. Recover by choosing a valid file for B.
 7. Switch languages mid-adjustment. Check automatic and manual layouts, keyboard focus and both sources in expanded view. Repeat on iPhone Safari and Android Chrome using the library and file pickers, screen rotation, app switching and device lock.
-8. Reload and verify that no video, name, position, loop or sync point is restored. Only the language preference can persist.
+8. Pin A after aligning. Move the common timeline, then replace B. Check that A returns to its sync point, B starts at zero and both play together. A direct drop onto A or a two-file drop must preserve the pinned clip. Unpin A to replace both.
+9. On the practice clips, mirror B and switch to Overlay. Check that the court lines up. Set a mix, show each video alone, return to the previous mix and try Alternate. Drag and pinch B. Confirm that A stays in place. Use the percentage button to reset. Test portrait plus landscape sources and rotate the device.
+10. Save a comparison in each layout, including a swapped and mirrored pair. Check the preview and dimensions, then enter `trial:1.PNG`. Verify that `trial-1.png` contains only the visible frames, in the right order and at the chosen mix. Cancel another export and confirm that nothing is downloaded.
+11. Reload and verify that no video, name, position, loop, pin or view adjustment is restored. Only the language preference can persist.
 
 ## Measuring drift
 

@@ -71,6 +71,9 @@ async function checkLayout(page, label) {
       if (!r.width || !r.height) continue;
       const name = e.id || e.textContent.trim() || e.className;
       if (r.left < -1 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2) problems.push(name + ' clipped');
+      if (matchMedia('(pointer: coarse)').matches && e.matches('.comparison-tools button, .segments label') && r.width < 43.9) {
+        problems.push(name + ' width ' + r.width);
+      }
       if (matchMedia('(pointer: coarse)').matches && !e.matches('.brand-name') && r.height < 43.9) {
         problems.push(name + ' height ' + r.height);
       }
@@ -78,6 +81,30 @@ async function checkLayout(page, label) {
     return problems;
   });
   assert.deepEqual(issues, [], label);
+}
+
+// Exercise a genuine two-contact touch stream where Playwright supports it.
+// The other engines also cover selection, dragging and the zoom buttons.
+async function checkPinch(page) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const r = await page.locator('.media-stage').last().boundingBox();
+    const x = Math.round(r.x + r.width/2), y = Math.round(r.y + r.height/2);
+    const send = (type, radius) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: radius ? [x - radius,x + radius].map((x,i) => ({x,y,id:i+1})) : []
+    });
+    await send('touchStart', 36);
+    for (const d of [40, 44, 48, 52, 56, 60]) await send('touchMove', d);
+    await send('touchEnd');
+    await page.waitForSelector('#frameTools');
+    const zoom = await page.locator('video').evaluateAll(vs =>
+      vs.map(v => new DOMMatrix(getComputedStyle(v).transform).a));
+    assert.equal(zoom[0], 1, 'pinch leaves the reference alone');
+    assert.ok(Math.abs(zoom[1] - 60/36) < .05);
+    assert.equal(await page.evaluate(() => visualViewport.scale),1,'pinch is local to the video');
+    await page.tap('#resetView');
+    await page.tap('#finishFrame');
+  } finally { await cdp.detach(); }
 }
 
 async function exerciseLayout(browser, width, height) {
@@ -154,10 +181,42 @@ async function exerciseLayout(browser, width, height) {
     }
     for (const lang of ['ja','en']) {
       if (lang === 'en') await page.click('#languageButton');
-      for (const mode of ['row', 'column', 'auto']) {
+      for (const mode of ['row', 'column', 'overlay', 'auto']) {
         await page.check('input[name="layout"][value="' + mode + '"]');
         if (mode !== 'auto') await eventually(async () => await layout() === mode, 'manual layout');
-        await checkLayout(page, [width,lang,mode].join(' '));
+        const label = [width,lang,mode].join(' ');
+        await checkLayout(page, label);
+        if (mode === 'overlay') {
+          const rects = await page.locator('.media-stage').evaluateAll(stages => stages.map(e => {
+            const {x,y,width,height} = e.getBoundingClientRect();
+            return [x,y,width,height];
+          }));
+          assert.deepEqual(rects[0], rects[1], 'one shared frame in ' + label);
+          if (width > height && height <= 510) {
+            await page.locator('#player').evaluate(e => e.scrollIntoView({block:'start',behavior:'instant'}));
+            assert.ok(await page.locator('#play').evaluate(e => e.getBoundingClientRect().bottom <= innerHeight),
+              'overlay playback fits landscape ' + label);
+          }
+          if (engine === 'chromium' && width === 390 && height === 844 && lang === 'ja') await checkPinch(page);
+          await page.click('#frameOverlay');
+          await checkLayout(page, label + ' frame');
+          const colors = await page.locator('[data-target][aria-pressed=true]').evaluate(e => {
+            const style = getComputedStyle(e);
+            return [style.color, style.backgroundColor];
+          });
+          assert.notEqual(colors[0], colors[1], 'active layer must be legible');
+          await page.click('#finishFrame');
+          await page.locator('[data-popover-trigger]').first().click();
+          await checkLayout(page,label + ' menu');
+          await page.locator('[data-save-image]').first().click();
+          await page.waitForSelector('#downloadImage:enabled');
+          await checkLayout(page, label + ' export');
+          assert.ok(await page.locator('#previewImage').evaluate(e => {
+            const b = e.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+          }), 'preview fits ' + label);
+          await page.click('#cancelImage');
+        }
       }
     }
     await page.click('#loopOptions');
@@ -178,7 +237,7 @@ async function exerciseLayout(browser, width, height) {
     assert.equal(await page.locator('video').count(), 0);
     assert.equal(await page.locator('#backToCue').isVisible(), false);
     verify();
-    console.log(engine, width, height, 'JA/EN, help, layouts and video replacement passed');
+    console.log(engine, width, height, 'JA/EN, help, layouts, overlay, PNG dialog and video replacement passed');
   } finally { await page.close(); }
 }
 

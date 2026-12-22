@@ -2,7 +2,7 @@
 
 Play two local videos together and line up the moments you want to compare in this Browser Kitty app.
 
-[日本語](README.ja.md) · [Standalone HTML](dual-video-player.html) · [Phone view](assets/screenshot-mobile.png)
+[日本語](README.ja.md) · [Standalone HTML](dual-video-player.html) · [Phone view](assets/screenshot-mobile.png) · [Overlay view](assets/screenshot-overlay.png)
 
 ![Comparing how high two basketballs bounce 1.50 seconds after each touches the floor](assets/screenshot.png)
 
@@ -10,7 +10,8 @@ Play two local videos together and line up the moments you want to compare in th
 
 - Tap either video to play or pause both. The curved arrows move the pair by one second.
 - Tap a speaker to listen to that video. Tap it again to mute. Choose 0.25×, 0.5×, 1× or 2× playback.
-- Fit both videos automatically, place them side by side or stack them. Swap their order or expand both together.
+- Fit both videos automatically, place them side by side, stack them or overlay them. Swap their order or expand both together.
+- Pin a reference, match the direction and size of the other clip, and save the comparison as one PNG.
 
 ## How to compare two clips
 
@@ -22,16 +23,24 @@ To try the player, save and open [the HTML](dual-video-player.html). Select **Tr
 4. Select **Align here**. For example, if you match 12.40s in A to 3.20s in B, **Play from 2s before** starts at 10.40s and 1.20s. **Go to sync point** pauses on the aligned moment.
 5. Open **Loop range**. Choose **Set start** and **Set end** at the two positions. A range of at least 0.3 seconds enables **Repeat** automatically. Seeking outside turns it off and keeps your marks.
 
-Use **…** to replace one or both videos or to remove one. Changing a video clears the sync point and loop. Use **Undo** immediately after aligning to restore your previous settings. Ctrl+Z (⌘Z on Mac) also works while the button is visible.
+Use **Undo** immediately after aligning to restore your previous settings. Ctrl+Z (⌘Z on Mac) also works while the button is visible.
+
+### Comparing the two views
+
+- **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. Replacing a clip clears the loop.
+- **Match direction and size.** In the sample, choose **Mirror** in B’s **…** menu, then select **Overlay** to line up the court. Drag to move a clip, pinch or use **+** and **−** to zoom, and tap the percentage to reset both size and position.
+- **See the difference.** Set the mix under the overlay. Tap **A** or **B** for a solo view and tap again to restore your mix. **Alternate** switches every second.
+- **Save one picture.** Choose **Save comparison image** from either **…** menu. Check the preview and filename, then select **Save PNG**. The picture omits controls and source filenames.
 
 Space plays or pauses. Left and Right move one second, or 0.05 seconds on each slider in Align. Esc closes a menu, cancels alignment or exits the expanded view.
 
 ## Privacy
 
-Your videos and filenames stay on your device. The app leaves the original files untouched. Only the language preference can be saved. Reloading clears the files, playback position, sync point and loop.
+Your videos and filenames stay on your device. The app leaves the original files untouched. Only the language preference is saved automatically. The app writes a PNG to your device when you choose to save it. Reloading clears the selected files, playback position, sync point, view adjustments and loop.
 
 ## Browsers and limitations
 
+- Comparisons are limited to 3,840 pixels on the longer edge and about 8.3 megapixels in total. Side-by-side and stacked images omit outer margins common to both clips.
 - Use a current browser and seekable videos with a known duration. MP4, MOV and WebM support depends on the codecs and device. Try H.264 MP4 if a file will not open.
 - If your device struggles with two decoders, try muted playback or lower-resolution clips. The player expands within the page when native fullscreen is unavailable. Switching away from the tab pauses playback.
 - Precise frame locking is not guaranteed. If the recordings differ in speed or editing, align them again at another event. This player does not combine or export videos.

@@ -103,4 +103,19 @@ async function load(page, files) {
   }
 }
 
-module.exports = { engine, launch, variants, url, watch, fixtures, eventually, clocks, settled, load };
+async function expectTimes(page, a, b, delta = .012) {
+  await eventually(async () => {
+    const [x,y] = await clocks(page);
+    return Math.abs(x-a) < delta && Math.abs(y-b) < delta && await settled(page);
+  }, 'frames ' + a + ', ' + b);
+}
+
+async function align(page, a, b) {
+  await page.click('#adjust');
+  await page.locator('.solo input').first().fill(String(a));
+  await page.locator('.solo input').last().fill(String(b));
+  await page.click('#align');
+  await expectTimes(page,a,b);
+}
+
+module.exports = { align, expectTimes, engine, launch, variants, url, watch, fixtures, eventually, clocks, settled, load };

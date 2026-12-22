@@ -24,6 +24,39 @@ test('file export normalization prevents unsafe names and duplicate suffix',()=>
  assert.throws(()=>normalize('x','../bad'));
  assert.ok(new TextEncoder().encode(normalize('猫'.repeat(120))).length<=240);
 });
+test('Comparison PNG names have one extension and fit common file systems', () => {
+  const src = read('src/index.template.html');
+  const body = src.slice(src.indexOf('function pngName('), src.indexOf('function drawStill('));
+  const name = vm.runInNewContext(body + '\npngName', { TextEncoder, defaultName: 'comparison' });
+  for (const [input, expected] of [
+    ['', 'comparison.png'], [' ... ', 'comparison.png'], ['.png', 'comparison.png'],
+    ['練習日.PNG.png', '練習日.png'], ['A/B\\C:右?', 'A-B-C-右-.png'],
+    ['NUL.png', 'NUL-file.png'], ['aux.txt.PNG', 'aux-file.txt.png'], ['a\nb', 'a-b.png']
+  ]) {
+    assert.equal(name(input), expected);
+    assert.equal(name(expected), expected);
+  }
+  const longName = name('猫🐈'.repeat(100));
+  assert.ok(Buffer.byteLength(longName) <= 240);
+  assert.ok(longName.endsWith('.png'));
+  assert.ok(!longName.includes('\ufffd'));
+});
+
+test('Comparison geometry contains portrait media and scales pan with the image', () => {
+  const src = read('src/index.template.html');
+  const body = src.slice(src.indexOf('function viewBox('), src.indexOf('function paintView('));
+  const box = vm.runInNewContext(body + '\nviewBox', { clamp: (n, a, b) => Math.min(b, Math.max(a, n)) });
+  const portrait = {aspect:9/16, view:{zoom:1.5, x:.1, y:-.125}};
+  const first = box(portrait, 900, 800);
+  assert.deepEqual([first.fitW,first.fitH,first.w,first.h,first.dx,first.dy], [450,800,675,1200,45,-100]);
+  const second = box(portrait, 300, 400);
+  assert.equal(second.dx, first.dx / 2);
+  assert.equal(second.dy, first.dy / 2);
+  const clamped = box(portrait, 900, 800, {zoom:.5, x:100, y:-100});
+  assert.equal(450 + clamped.w / 2 - clamped.dx, 40);
+  assert.equal(400 + clamped.h / 2 + clamped.dy, 40);
+});
+
 test('Dual Video Player uses the Browser Kitty icon grid and color', () => {
  const svg = read('assets/favicon.svg');
  assert.match(svg, /viewBox="0 0 64 64"/);

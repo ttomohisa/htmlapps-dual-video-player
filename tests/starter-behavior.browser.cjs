@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { engine, launch, variants, url, watch, fixtures, eventually, clocks, settled, load } = require('./player-helpers.cjs');
+const { checkComparison } = require('./comparison.browser.cjs');
+const { align, expectTimes, engine, launch, variants, url, watch, fixtures, eventually, clocks, settled, load } = require('./player-helpers.cjs');
 
 const videos = page => page.locator('.slot video');
 const playing = page => videos(page).evaluateAll(vs => vs.length === 2 && vs.every(v => !v.paused));
@@ -8,21 +9,6 @@ const paused = page => videos(page).evaluateAll(vs => vs.length === 2 && vs.ever
 const range = page => page.locator('#seek').evaluate(e => [Number(e.min),Number(e.max)]);
 const audio = page => videos(page).evaluateAll(vs => vs.map(v => !v.muted));
 const seek = (p, n) => p.locator('#seek').fill(String(n));
-
-async function expectTimes(page, a, b, delta = .012) {
-  await eventually(async () => {
-    const [x,y] = await clocks(page);
-    return Math.abs(x-a) < delta && Math.abs(y-b) < delta && await settled(page);
-  }, 'frames ' + a + ', ' + b);
-}
-
-async function align(page, a, b) {
-  await page.click('#adjust');
-  await page.locator('.solo input').first().fill(String(a));
-  await page.locator('.solo input').last().fill(String(b));
-  await page.click('#align');
-  await expectTimes(page,a,b);
-}
 
 async function checkOpening(page, media) {
   assert.equal(await page.locator('#pairPicker button:visible').count(), 2, 'one picker plus the sample on desktop');
@@ -449,8 +435,9 @@ async function checkRecovery(page, media) {
         await checkErrors(page,media);
         await checkExpanded(page);
         await checkRecovery(page,media);
+        await checkComparison(page,media);
         verify();
-        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery and fullscreen fallback passed');
+        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, fullscreen, pinned reference, overlay, gestures and PNG export passed');
       } finally { await page.close(); }
     }
   } finally { await browser.close(); }
