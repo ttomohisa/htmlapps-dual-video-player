@@ -401,6 +401,50 @@ async function checkDrift(page, media) {
   await page.click('#play');
 }
 
+async function checkStalledCorrection(page, media) {
+  await load(page, [media.a, media.a]);
+  await align(page, 3.1, 1.6);
+  // Simulate a decoder whose clock and frames freeze during a rate change.
+  // Keep native play, pause, seek and rate handling on both elements.
+  await videos(page).last().evaluate(v => {
+    v.requestVideoFrameCallback = undefined;
+    window.followerStarts = 0;
+    v.addEventListener('play', () => window.followerStarts++);
+    v.addEventListener('ratechange', () => {
+      if (v.playbackRate > 1 && !Object.hasOwn(v, 'currentTime')) {
+        Object.defineProperty(v, 'currentTime', {value:v.currentTime, writable:true, configurable:true});
+      }
+    });
+  });
+  for (const cancel of [false, true]) {
+    await page.click('#play');
+    await eventually(async () => await playing(page) && (await clocks(page))[0] > 3.5, 'both advancing');
+    await videos(page).evaluateAll(([a,b]) => { b.currentTime = a.currentTime - 1.5 - .23; });
+    await eventually(async () => await page.isVisible('#notice:not(.error)') &&
+      await videos(page).evaluateAll(([a,b]) => a.paused && !b.paused && Object.hasOwn(b, 'currentTime')),
+      'only A waits for B to finish decoding');
+    if (cancel) await page.click('#play');
+    await videos(page).last().evaluate(v => {
+      const time = v.currentTime;
+      delete v.currentTime;
+      v.currentTime = time;
+    });
+    if (cancel) {
+      await eventually(() => settled(page), 'recovered after a manual pause');
+      assert.ok(await paused(page));
+    } else {
+      await eventually(async () => {
+        const [a,b] = await clocks(page);
+        return await playing(page) && Math.abs(a-b-1.5) < .10 && await settled(page);
+      }, 'the leader resumes when B catches up');
+      assert.equal(await page.evaluate(() => window.followerStarts), 1);
+      await page.click('#backToCue');
+      await expectTimes(page, 3.1, 1.6);
+    }
+    assert.ok(!await page.isVisible('#notice'));
+  }
+}
+
 async function checkRecovery(page, media) {
   await load(page, [media.b, media.a]);
   await align(page, 3.2, 12.4);
@@ -505,9 +549,10 @@ async function checkRecovery(page, media) {
         await checkExpanded(page);
         await checkRecovery(page,media);
         await checkDrift(page,media);
+        await checkStalledCorrection(page,media);
         await checkComparison(page,media);
         verify();
-        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, drift correction without restart, fullscreen, pinned reference, overlay, gestures and PNG export passed');
+        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, drift correction without restart, stalled decoder recovery, fullscreen, pinned reference, overlay, gestures and PNG export passed');
       } finally { await page.close(); }
     }
   } finally { await browser.close(); }

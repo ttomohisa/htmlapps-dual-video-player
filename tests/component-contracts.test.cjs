@@ -36,22 +36,25 @@ function syncFixture(audio = 'A', speed = 1) {
   }));
   const master = () => state.audio === 'B' ? 1 : 0;
   const localTime = s => s.video.currentTime - state.anchors[s.index];
-  const holds = [], moves = [];
+  const holds = [], moves = [], pauses = [];
+  slots.forEach(s => { s.video.pause = () => pauses.push(s.id); });
   const job = { progress:slots.map(s => ({time:s.video.currentTime, at:0})) };
   const { syncPair, resetSync } = vm.runInNewContext(body + '\n({ syncPair, resetSync })', {
-    state, slots, master, localTime,
+    state, slots, master, localTime, bound: t => t,
     holdPair: s => holds.push(s.id),
     move: (s, t) => moves.push([s.id, t]),
     notify: key => { state.notice = key ? {key} : null; }
   });
-  function tick(now, gap = 0) {
+  function tick(now, gap = 0, frozen = null) {
     state.time = -2 + now * speed / 1000;
     for (const s of slots) {
-      s.video.currentTime = state.anchors[s.index] + state.time - (s.index === master() ? 0 : gap);
+      if (s.index !== frozen) {
+        s.video.currentTime = state.anchors[s.index] + state.time - (s.index === master() ? 0 : gap);
+      }
     }
     syncPair(job, now);
   }
-  return { state, job, slots, tick, reset:() => resetSync(job), moves, holds };
+  return { state, job, slots, tick, reset:() => resetSync(job), moves, holds, pauses };
 }
 
 test('Small sustained drift trims only the silent clock and restores the selected rate', () => {
@@ -90,6 +93,25 @@ test('A slow decoder can catch up without chasing its own seek delay', () => {
   assert.deepEqual(moves, []);
   assert.deepEqual(holds, []);
   assert.equal(slots[1].video.playbackRate, 1);
+});
+
+test('When correction stalls the decoder, only the leading video waits for it', () => {
+  for (const [leader, follower] of [['A',1], ['B',0]]) {
+    const { tick, slots, job, state, moves, pauses, holds } = syncFixture(leader);
+    tick(0, .18);
+    tick(200, .18);
+    assert.equal(slots[follower].video.playbackRate, 1.16);
+    tick(350, 0, follower);
+    assert.deepEqual(pauses, []);
+    tick(400, 0, follower);
+    assert.equal(job.phase, 'catchingUp');
+    assert.equal(job.follower, slots[follower]);
+    assert.equal(state.notice.key, 'waiting');
+    assert.deepEqual(pauses, [leader]);
+    assert.equal(slots[follower].video.playbackRate, 1);
+    assert.deepEqual(moves, []);
+    assert.deepEqual(holds, []);
+  }
 });
 
 test('A seek preserves alignment and cannot stack up while decoding or repeat on every frame', () => {

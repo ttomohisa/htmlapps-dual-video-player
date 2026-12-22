@@ -3199,7 +3199,7 @@
           for (const s of slots) {
             if (Math.abs(localTime(s) - state.time) > .015) move(s, state.anchors[s.index] + state.time);
           }
-        } else if (capture && previous.solo === null && previous.phase === 'starting') {
+        } else if (capture && previous.solo === null && ['starting', 'catchingUp'].includes(previous.phase)) {
           setPairTime(state.time);
         }
         if (state.notice?.key === 'waiting') notify(null);
@@ -3229,7 +3229,8 @@
       // Both play() calls must run in the same user gesture. If one start
       // takes a long time, park only the side that already started. Cancelling
       // the pending play() would reproduce the same startup delay indefinitely.
-      function startMedia(job) {
+      function startMedia(job, starts = job.targets) {
+        job.parked = null;
         job.phase = 'starting';
         job.since = performance.now();
         job.started = new Set();
@@ -3245,7 +3246,7 @@
             if (token === sequence) failRun('playFailed', s);
           }
         }
-        Promise.all(job.targets.map(start)).then(async () => {
+        Promise.all(starts.map(start)).then(async () => {
           if (current !== job) return;
           if (job.parked) {
             await start(job.parked);
@@ -3294,7 +3295,22 @@
             p.time = time;
             p.at = now;
           }
-          if (now - Math.max(p.at, s.lastFrame?.at ?? 0) > 1500) return holdPair(s);
+          const frozen = now - Math.max(p.at, s.lastFrame?.at ?? 0);
+          if (frozen > 1500) return holdPair(s);
+          // Some decoders need to reload frames even for a small rate change.
+          // Let the silent decoder finish, then resume only the paused leader.
+          if (frozen > 180 && s === job.sync?.target && (job.sync.adjusting || now < job.sync.nextSeek) &&
+              state.time - localTime(s) > .1) {
+            const leader = slots[1 - s.index];
+            leader.video.pause();
+            state.time = bound(localTime(leader));
+            resetSync(job);
+            job.phase = 'catchingUp';
+            job.follower = s;
+            job.since = now;
+            notify('waiting', s.id);
+            return;
+          }
         }
         if (job.wait && Math.min(...slots.map(localTime)) - job.wait.time >= .25 * state.speed) {
           job.wait = null;
@@ -3355,6 +3371,13 @@
         job.frame = requestAnimationFrame(time => monitor(job, time));
         if (job.phase !== 'playing') {
           if (now - (job.wait?.since ?? job.since) >= stallTimeout) return failRun('stalled');
+          if (job.phase === 'catchingUp') {
+            const s = job.follower;
+            if (s.video.ended) return finishRun(s);
+            if (s.video.paused) return failRun('playFailed', s);
+            if (!s.video.seeking && localTime(s) >= state.time - .01) startMedia(job, [slots[1 - s.index]]);
+            return;
+          }
           const pending = job.targets.find(s => s.video.seeking || s.video.readyState < (job.wait ? 3 : 2));
           if (job.phase === 'starting' && job.solo === null && !job.parked &&
               job.started.size === 1 && now - job.since > 400) {
