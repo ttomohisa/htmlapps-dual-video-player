@@ -1,146 +1,141 @@
-# APP_SPEC.md
+# 動画を並べて再生 / Dual Video Player
 
-This file is the product contract for the application created from this template. Replace the starter specification below before asking an LLM to build a new product.
+Browser Kitty のアプリ仕様 · v1.0.0
 
-## 1. Product identity
+**端末にある2本の動画を並べて再生し、見たい瞬間をそろえて前後の動きを見比べる。**
 
-- **Working name:** Single HTML App Starter
-- **One-sentence purpose:** Count characters, words and lines, then copy the text or save it as a file.
-- **Primary users:** Developers and LLM coding agents starting a new browser utility.
-- **Release artifacts:** `dist/index.html`, `dist/index.self-extract.html`, and a repository-root copy of the readable build named from `repository.name` with a leading `htmlapps-` removed
+2本を選んだら、すぐに1つのボタンで再生できる。撮影開始が違うときだけ「位置合わせ」を使う。利用者は時間差を計算する必要がない。
 
-## 2. Problem and outcome
+## 1. このアプリでできること
 
-The starter must make the repository's constraints visible and testable without pretending to be a finished end-user product. A user can enter text, see basic counts, copy it, save it, and persist it locally.
+| 使う場面 | そろえる瞬間 | 見比べたいこと |
+| --- | --- | --- |
+| 練習のお手本と自分の動画 | ラケットがボールに当たる瞬間 | 打つ前の足運び、打った後の姿勢 |
+| 同じ動作を正面と横から撮った動画 | ジャンプの踏み切り | 膝の曲がり方と上体の傾き |
+| 改修前後の画面録画 | 「検索」を押す瞬間 | 結果が現れる順序と待ち時間の違い |
 
-A successful replacement app should state here:
+初版は、手元の2本から違いを見つけ、気になる場面を何度でも見返せることを重視する。カメラでの練習には [Practice Mirror](https://github.com/ttomohisa/htmlapps-practice-mirror)、注釈の記録には [動画レビュー付箋](https://github.com/ttomohisa/htmlapps-video-review-notes) がある。
 
-- What concrete problem it solves.
-- Who experiences the problem.
-- What result the user gets in one session.
-- Why a local single-HTML implementation is useful.
+## 2. 基本の使い方
 
-## 3. Core user flow
+1. **2本を選ぶ。** 「動画を選択」でまとめて開くか、A・Bに1本ずつ入れる。読み込み後は先頭で停止し、音声はAを選択する。
+2. **そのまま見る。** 「同時再生」で2本を開始する。一時停止、再生位置、速度は共通。位置合わせをしなくても使える。
+3. **必要ならそろえる。** 「位置合わせ」を押すと両方が止まり、各動画の下に個別の操作が現れる。AとBを同じ出来事で止めて「ここでそろえる」を押す。
+4. **直前から見返す。** 「2秒前から再生」で、そろえた瞬間の手前から両方が動く。「基準に戻る」でその瞬間に戻って静止する。
+5. **繰り返す。** 気になる区間の「ここから」「ここまで」を指定し、必要なら0.5倍速で見直す。
 
-1. Open the page locally or through GitHub Pages.
-2. Enter or paste text.
-3. See character, word, and line counts update immediately.
-4. Edit the suggested output filename, then copy or download the text.
-5. Use Clear or Use sample and undo the reversible change from the toast when needed.
-6. Reload to recover the last saved text and language when local storage is available. The filename resets to the app slug.
+### 具体例
 
-## 4. Functional requirements
+長さ18秒のAでは12.40秒、長さ7.20秒のBでは3.20秒でボールが床に触れる。この2点をそろえた後は、次のように動く。
 
-- Provide a responsive text area.
-- Calculate Unicode-aware character count.
-- Calculate approximate word and line counts.
-- Copy text with a compatibility fallback.
-- Download UTF-8 plain text with a user-editable output filename and a predictable `.txt` extension.
-- Save the current text and language choice in local storage when available. Do not store the output filename.
-- Use the reusable `AppToast.show()` Undo pattern for reversible Clear / Use sample operations. Reserve `AppConfirm.ask()` for irreversible or high-risk actions.
-- Switch Japanese and English without reloading.
-- Use a light-only interface; do not add a dark-mode or theme switcher.
-- End Help with a collapsed “アプリ情報” / “About this app” section outside the app-specific help markers. Include the version, MIT License, UTC build time and expandable full license text. Show library details and notices only for bundled dependencies.
+| 操作・場面 | 動画A | 動画B | 画面に出す基準との関係 |
+| --- | ---: | ---: | --- |
+| 共通バーの左端へ移動 | 9.20秒 | 0.00秒 | 3.20秒前 |
+| 「2秒前から再生」 | 10.40秒 | 1.20秒 | 2.00秒前 |
+| ボールが床に触れる | 12.40秒 | 3.20秒 | 基準 |
+| 1秒分進める | 13.40秒 | 4.20秒 | 1.00秒後 |
+| Bの末尾で両方停止 | 16.40秒 | 7.20秒 | 4.00秒後 |
 
-## 5. Data and privacy
+0.5倍速でも移動先は同じ。2秒前から基準までを実時間で4秒かけて再生する。撮影した動作の速さ自体が違う場合、その違いは映像に残す。
 
-- Input text and the language choice stay in the browser. When local storage is unavailable, edits remain in memory only.
-- The app makes no runtime network requests. Only following the desktop GitHub link opens an external site.
-- There is no server-side storage, login, analytics, telemetry, or tracking.
-- Download occurs only after a user action.
+## 3. 画面と操作
 
-## 6. Non-goals
+### 同時再生画面
 
-- Collaborative editing.
-- Cloud synchronization.
-- Rich text formatting.
-- Server-side conversion.
-- Account management.
+| 場所 | 内容 |
+| --- | --- |
+| 各動画の上 | A・Bの識別子、ファイル名、元動画の現在時刻、音声が出る側の印。「選び直す」「外す」は各枠のメニューに置く。 |
+| 映像エリア | 2本を同じ大きさの枠に収める。表示は「自動／左右／上下」。表示順の入れ替えと2本まとめての全画面に対応する。 |
+| 映像のすぐ下 | 共通の再生バーを1本置く。位置合わせ後は基準の印と「1.20秒前」などの相対時刻を表示する。 |
+| 基本操作 | 「同時再生／一時停止」、速度、音声、位置合わせ。基準があるときだけ「基準に戻る」と手前からの再生を表示する。 |
+| 追加操作 | 「区間リピート」を開くと開始・終了の指定、オン／オフ、区間の解除ができる。 |
 
-## 7. UX and accessibility
+- 自動配置では、操作部を除いた表示領域に左右・上下の両案を当てはめる。各案で余白を除く映像面積を求め、小さい方の映像がより大きく映る案を採用する。同点なら横長画面で左右、縦長画面で上下。縦動画2本はスマホ縦持ちでも左右に並べられる。手動で選んだ配置は画面を回転しても保つ。
+- ブラウザーが回転情報を反映した映像寸法を使い、縦横比を保って全体を表示する。縦横混在でも切り抜きや引き伸ばしをしない。表示順を変えてもA・B、基準、音声の割り当ては変えない。
+- 全画面の対象は映像2本と共通操作部。要素の全画面表示に対応しない端末では、同じ画面内でヘッダーなどを畳んで拡大し、戻るボタンを残す。動画は `playsinline` で表示する。
+- スマホでは映像と操作の間に設定を挟まない。画面を分ける固定タブは設けず、短い画面では説明と追加操作を畳む。操作対象は44px以上を確保する。
 
-- Mobile-first responsive layout from 320px upward.
-- All controls have visible labels or accessible names.
-- Keyboard focus is visible.
-- Motion respects `prefers-reduced-motion`.
-- Reversible changes provide a visible Undo action in the reusable toast.
-- Irreversible or high-risk destructive actions use the reusable confirmation component, centered on desktop and presented as a safe-area-aware bottom sheet on smartphones.
-- Status messages use an `aria-live` region.
-- If the finished app needs persistent smartphone access to 3-5 sections or workflow actions, reuse `components/mobile-bottom-bar.html` rather than inventing another fixed bottom bar. For long multi-section tools, prefer its mobile page-tab mode (`data-mobile-page-target`) so tapping a bottom tab shows only that group on smartphones while desktop still shows all sections. Keep unavailable actions disabled until their prerequisites exist.
+### 位置合わせ画面
 
-## 8. Performance expectations
+- A・Bそれぞれに元動画全体のバー、単独再生／停止、前後0.05秒のボタンを表示する。片方を再生するともう片方はその場で停止する。単独再生の音声はその側だけとし、消音の指定は守る。
+- 「ここでそろえる」は両方が停止し、移動先の映像が表示されてから有効にする。各動画の現在位置を基準として記録し、その2コマを表示したまま共通操作に戻す。どちらかが末尾なら確定できないようにし、その側を少し戻すよう案内する。
+- 「キャンセル」は入る直前の位置、基準、区間、音声を復元して停止する。「先頭同士に戻す」は基準とリピート区間を解除し、両方を0秒で停止する。
+- 基準を変更または解除したら、以前の区間を消す。直後の「元に戻す」で変更前の基準、位置、区間を復元できる。基準を変えずに確定したときは区間を保持する。新しい位置合わせ、区間編集、素材変更で以前の取り消し操作を無効にする。
 
-- Initial UI should become interactive without network access.
-- Input updates should remain smooth for at least 100,000 characters on a typical desktop browser.
-- Avoid rebuilding large DOM sections on every keystroke.
+## 4. 同時再生のルール
 
-## 9. Browser target
+### 共通バーの範囲
 
-Target current stable desktop and mobile Chromium, Firefox and Safari. Direct `file://` opening is required. Automated checks use Chromium, Firefox and WebKit; device-specific API availability and real-device behavior still need testing.
+動画の長さを `DA`、`DB`、そろえた元動画の時刻を `a`、`b` とする。初期値は両方0秒。基準からの経過秒数を `t` として、すべての共通操作に同じ計算を使う。
 
-## 10. Acceptance criteria
+~~~text
+Aの位置 = a + t
+Bの位置 = b + t
+左端    = max(-a, -b)
+右端    = min(DA - a, DB - b)
+~~~
 
-- `build-standalone.ps1` produces the readable HTML, a gzip self-extracting variant, and an exact repository-root copy named from `repository.name` with a leading `htmlapps-` removed (for example `htmlapps-tap-counter` → `tap-counter.html`).
-- Embedded asset bytes are Base64-encoded exactly once; the complete asset-bundle JSON is not wrapped in a second Base64 layer.
-- Assets configured with `gzip` / `auto` can be read through the async embedded-asset API, and the build writes `build-size-report.json`.
-- `scripts/verify-standalone.ps1` passes.
-- The self-extract loader is ASCII-only, inherits the embedded favicon from the readable HTML, and restores the source HTML byte-for-byte.
-- The generated HTML contains no unresolved build placeholder.
-- The generated HTML contains no external script, stylesheet, frame, module import, or CSS asset URL.
-- Runtime CSP includes `connect-src 'none'`.
-- The full core user flow works after opening either generated HTML directly.
-- No user data is sent to GitHub or any other service. The repository link contains no input text or filename.
-- Japanese and English copy fit at 320px, 390px and desktop widths, with the same title size at each width. At 820px and below the local-processing badge and footer are hidden. Privacy details and the full license remain available in Help.
-- The header has the app name, EN / JA switch and Help button, without a version. Use the configured description beneath it, not a second title.
-- The desktop footer shows `v{version} · MIT License` on the left and a GitHub link on the right. The original starter links to the template. A derived app uses its own configured repository or omits the link when it is not configured.
-- Copy, download, use sample and clear have SVG icons and localized visible labels; mobile action rows use two equal-width columns with 44px minimum tap targets.
-- Switching languages preserves the current text, including deliberately empty text, and the edited filename.
-- On reload, use the saved language if valid, otherwise the default. Restore saved text even if it is empty. Use the sample only if no saved text is available. Reset the output filename to the app slug.
-- Clear and Use sample offer Undo when they change the text. Repeating either action without changing the text must preserve the previous Undo. Copy and download feedback must not discard an active Undo or change what it restores.
-- Ignore delayed copy results after a newer edit or output action. They must not replace a newer message, interrupt Undo, move focus or change the selection.
-- The output filename can be edited before download; invalid filename characters are sanitized and an empty name falls back to the app slug.
+- 基準の前も含め、2本の映像が存在する範囲だけを共通バーにする。範囲外の移動は共通の端で止める。片方だけを端に固定したまま進めない。
+- 「2秒前から再生」の開始点は `max(左端, -2)`。手前が0.8秒しかない場合は「0.8秒前から再生」と表示する。手前がなければこの操作を隠す。
+- ドラッグ中は両方を一時停止し、移動先の2コマをプレビューする。指を離したときの位置を確定し、直前が再生中だった場合だけ両方の準備完了後に再開する。
+- 先に末尾に達した動画に合わせて両方を停止する。最後の画面を保ち、「もう一度」で共通範囲の左端から再生する。残りの映像は「位置合わせ」の単独再生で確認できる。
 
-## 11. Open decisions for a new app
+### 速度・音声・リピート
 
-Replace these with explicit decisions before implementation:
+- 速度は0.25、0.5、1、2倍。初期値は1倍で、常に2本へ同じ倍率を適用する。非対応の倍率は使えないことを示す。
+- 音声は「A／B／消音」から1つ選ぶ。2本の音が重ならないようにし、切り替え時に再生位置を変えない。選択側に音声がないときは無音のまま、別の側を選べるようにする。
+- 「ここから」「ここまで」は共通バー上の時刻を記録する。終了が開始より0.3秒以上後ならリピートを有効にできる。範囲が不正ならその場で理由を表示し、修正できるようにする。
+- リピートをオンにすると区間外からは開始点へ移り、再生中なら再生を継続する。終了点では両方を開始点へ戻す。手動で区間外へ移動した場合と「基準に戻る」「2秒前から再生」ではリピートをオフにし、区間は残す。
 
-- Maximum accepted input size.
-- Supported input file types.
-- Export file formats, default filename, editable filename behavior, sanitization, and extension rules.
-- Persistence strategy and reset behavior.
-- Undo/redo scope.
-- Error and recovery behavior, including stale async-result invalidation when inputs can change during processing.
-- Explicit async phases (`empty`, `ready`, `loading-runtime` if needed, `processing`, `result`, `error`) for heavy processing apps.
-- Mobile relationship between previews and their directly related controls.
-- Smartphone navigation model: bottom-tab page switching, section-scrolling bottom bar, workflow-action bar, or no fixed bottom bar.
-- Media coordinate/orientation strategy when drawing overlays.
-- Required third-party libraries.
-- Whether the app intentionally needs peer-to-peer WebRTC. If so, decide whether the fully serverless same-LAN QR pairing component is appropriate, what DataChannels are required, and how paired-device data is described to users.
-- Whether bilingual UI is required.
+## 5. 動画の選択と復旧
 
-## In-app help
+| 状況 | アプリの動作 |
+| --- | --- |
+| 未選択 | 共通の選択ボタンとA・Bの空き枠を表示する。PCはドラッグ＆ドロップ、スマホは写真ライブラリからの動画選択に加えて「ファイルから選択」を用意する。共通の選択で1本を開くとAに入る。 |
+| 1本だけ | 読み込めた側の試し再生ができる。空いている側へ追加を案内する。2本用の操作は無効にする。 |
+| 2本まとめて選択 | ブラウザーが渡した順にA・Bへ割り当てる。同じファイルを別々に選び、異なる場面を比べることもできる。 |
+| 3本以上、または個別枠に複数 | 何本選べるかを知らせ、現在の組み合わせを保持する。選択のキャンセルでも状態を変えない。 |
+| 片方を交換・解除 | 両方を停止し、以前の基準と区間を無効にする。もう一方のファイルは残す。新しい2本がそろったら先頭同士で停止する。 |
+| 破損、音声のみ、形式非対応 | 該当側を示し「Bを再生できません。別の動画を選ぶか、MP4（H.264）でお試しください」など、次の操作を示す。正常な側を再選択させない。 |
+| 片方が読み込み待ち | もう片方も停止し「Bの読み込み待ち」など対象を示す。準備が整ったら待ち始めの共通位置に両方を戻す。待機中に停止や交換を指示していなければ再開する。 |
+| 片方が再生を拒否された | 両方を停止する。再生操作を再度行えるようにし、音声が原因のときは「消音で再試行」を用意する。端末が同時再生できない場合も、位置合わせと共通バーによる静止画の比較は残す。 |
+| タブが非表示、端末ロック | 両方を止める。戻ったときに無断で再生せず、再生操作で位置をそろえて再開する。 |
 
-The upper-right header includes a compact help button. It opens a bilingual “使い方と注意事項” dialog containing:
+対象はブラウザー標準の動画機能で映像を再生でき、長さが確定し、任意の位置に移動できるローカルファイル。MP4、MOV、WebMなどはコンテナとコーデックの組み合わせを実際に読み込んで判定する。固定の容量上限は設けない。高解像度の2本同時再生が難しい場合は、解像度を下げたファイルの利用を案内する。
 
-- the real user workflow,
-- privacy and local-processing behavior,
-- limitations and data-loss risks,
-- any browser or device constraints relevant to the app,
-- app information and license text, available offline.
+## 6. 同期と実装上の要件
 
-Acceptance criteria: keep instructions in sync with the app and remove starter-only advice. While Help is open, the page behind it stays still. On short and narrow screens the last line of the expanded license and the close button remain reachable. Close with ×, `Esc` or a click outside the dialog.
+- 標準の `<video>` 2個と `URL.createObjectURL()` を使う。ファイル全体をJavaScriptのメモリーに読み込まず、初版では変換ライブラリや外部サービスを使わない。
+- 状態は「未選択／読み込み中／1本のみ／停止中／位置合わせ中／再生中／同期待ち／終了」。読み込みエラーは該当する枠に表示する。ファイルごとの世代と再生操作の通し番号を管理し、古い読み込み・移動・再生完了通知を無視する。不要な動画参照とBlob URLを解放する。
+- 両方の準備完了後、同じ再生操作から2本の `play()` を呼ぶ。片方の成功を待ってから次を呼ばない。どちらかが失敗したら後から成功した側も含めて止める。
+- 初期設計では音声側を基準時計とし、消音時はAを使う。再生中のずれは `|(Aの現在時刻 − a) − (Bの現在時刻 − b)|` で判定する。意図して付けた時間差を消さない。利用可能な環境では `requestVideoFrameCallback` で両方の描画の進みも確認する。移動中や待機中に補正を重ねない。
+- 100ミリ秒を超えるずれが250ミリ秒以上続く場合を補正の目安とする。両方をいったん止め、基準時計の位置でそろえてから再開する。補正を繰り返す場合は停止し、再試行と軽い動画の利用を案内する。利用者の停止・交換・タブ非表示を優先する。
+- 0.05秒は移動の指定量。フレーム単位の正確な頭出し、音声サンプル単位の同期、計測器としての精度は保証しない。異なる撮影速度や途中の編集による内容のずれは、別の場面で再度合わせる。
 
-## WebRTC readiness requirement
+## 7. Browser Kitty 共通仕様
 
-When an app uses peer-to-peer WebRTC DataChannels, define which reliable channel represents application readiness. Custom channel layouts must set `readyChannelLabel`; do not define application-ready from ICE/PeerConnection `connected` alone.
+- 日本語名「動画を並べて再生」、英語名「Dual Video Player」、slug は `dual-video-player`。説明文は「2本の動画を並べて、同じ瞬間から見比べられます。」／“Play two videos side by side and line up the moments you want to compare.”
+- 明るい配色の共通ヘッダー、EN／JA、ヘルプ、デスクトップのローカル処理表示とフッターを引き継ぐ。ヘルプに操作手順、対応形式、端末の制約、保存範囲、アプリ情報を日英で載せる。言語の変更、画面回転、全画面の切り替えで動画、位置合わせ中の調整、基準、速度、音声、区間を失わない。
+- キーボード操作はスペースで同時再生／停止、左右キーで両方を1秒移動、Escで位置合わせのキャンセルまたは拡大表示の終了。入力・スライダー・ボタン・ダイアログの標準操作を優先する。フォーカスを明示し、読み上げでは状態変化だけを通知する。
+- 動画、ファイル名、再生位置、基準、区間を外部送信・永続保存しない。元ファイルを変更しない。言語設定のみ保存可能とし、保存できなくても利用できる。再読み込みで素材と作業状態は消える。
+- [対象リポジトリの開発規約](https://github.com/ttomohisa/htmlapps-dual-video-player/blob/main/AGENTS.md) に従う。`app.config.json` の `repository.owner` は `ttomohisa`、`repository.name` は `htmlapps-dual-video-player` とする。ファイル選択、非同期処理、全画面、取り消しには共通部品を活用する。
+- `file://` で使える単一HTMLと `connect-src 'none'` を維持し、実行時の外部依存を持たない。通常版 `dist/index.html`、自己展開版 `dist/index.self-extract.html`、通常版と同一のルート直下 `dual-video-player.html` を生成する。
 
-## Storage and export failure behavior
+## 8. 初版の受け入れ条件
 
-- Report successful local persistence only after a successful write/read. When storage fails, keep the text in memory and offer file export.
-- Invalidate Undo as soon as newer editing occurs; never overwrite newer input. Validate persisted language values. Clipboard fallback exceptions must be handled and focus/selection restored. Revoke download Blob URLs after a grace period and on pagehide.
+以下は実装後に行うテスト。数値は初期目標で、端末の実測に基づいて調整する。
 
-- Header language/help controls use the compact Pass-the-Phone Vote appearance, transparent touch highlight and 44px touch targets. Keyboard focus remains visible. Character, word and line counts use unboxed inline number/unit pairs and wrap without horizontal overflow.
+1. 2本を一括選択し、位置合わせを経ずに1回の操作で両方が動く。停止、共通バー、速度、音声切替が再生中と停止中に機能する。
+2. 第2節の例ですべての時刻が一致する。A・Bを逆にした場合、基準が先頭の場合、片方の手前が0.8秒の場合、同一ファイルの別場面でも共通範囲を外れない。
+3. 標準的なPCで720p・30fpsのテスト動画2本を等速で60秒再生する。開始直後の1秒を除き、100ミリ秒間隔の観測の95%以上で基準を差し引いた再生時刻のずれが100ミリ秒以内に収まることを目標とする。比較用に時刻を焼き込んだ動画でも目視確認する。
+4. 速度変更、連続シーク、リピート10周後も基準が変わらない。末尾とリピート終了が同じ場合はリピートを優先する。基準変更の取り消しと位置合わせのキャンセルが動く。
+5. 選択中止、空ファイル、非対応形式、片側だけの再生拒否、読み込み中の交換、待機中の停止を試す。古い映像や音声が復活せず、有効な側を保持して復旧できる。
+6. 横動画2本、縦動画2本、縦横混在で表示を確認する。幅320・390・740・1360pxと高さの低い横画面で、日英ともに横はみ出しがなく、映像付近で再生・位置合わせができる。キーボードだけでも操作できる。
+7. Chromium・Firefox・WebKitで共通テストを行い、iPhone SafariとAndroid Chromeの実機でファイル選択、同時再生、片側の音声切替、拡大表示、画面復帰を確認する。両HTMLを直接開き、初回読み込み後の外部通信がないことを確認する。
+8. スターター用のテストを本アプリの操作・レイアウト・翻訳テストに置き換え、PRとリリースの両方で実行する。共通部品のテストは残す。
 
-## Release-candidate verification
+## 9. 初版の範囲外
 
-Test the actual downloaded content, localization, persistence errors, stale Undo, component lifecycle, and 320/390/740/1360px layouts. Direct pairing and native share require additional real-device verification; simulated callbacks are not proof of physical device behavior.
+次の候補は、お手本Aの基準を固定してBだけを繰り返し交換する機能、片側の左右反転、半透明の重ね表示。とくに同じお手本で何本も練習を見返す場合は、Aの固定を優先する。
+
+動画サイトのURL入力、2本の音声の同時ミックス、音や映像による自動位置合わせ、2点指定による速度補正、合成動画の保存、クラウド共有は初版に含めない。

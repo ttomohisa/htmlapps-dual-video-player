@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Dual Video Player</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMTAgMTlhMiAyIDAgMCAxIDMtMS42NWwxNS43IDEzYTIuMSAyLjEgMCAwIDEgMCAzLjNMMTMgNDYuNjVBMiAyIDAgMCAxIDEwIDQ1Wk0zNyAxOWEyIDIgMCAwIDEgMy0xLjY1bDE1LjcgMTNhMi4xIDIuMSAwIDAgMSAwIDMuM0w0MCA0Ni42NUEyIDIgMCAwIDEgMzcgNDVaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTMyIDEydjQwIiBzdHJva2U9IiM5MmRkYmQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #ffffff;
+      --surface-muted: #f0f0ed;
+      --surface-hover: #e9e9e5;
+      --text: #20211f;
+      --muted: #666963;
+      --line: #dadbd6;
+      --line-strong: #bfc1ba;
+      --accent: #16624f;
+      --accent-hover: #0e503f;
+      --accent-soft: #e1f0ea;
+      --danger: #b3261e;
+      --focus: #4d8bc7;
+      --shadow-sm: 0 1px 2px rgba(25, 28, 24, .08), 0 1px 6px rgba(25, 28, 24, .04);
+      --shadow-md: 0 12px 34px rgba(25, 28, 24, .10);
+      --radius: 12px;
+      --header-height: 66px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); scroll-behavior: smooth; }
+    html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
+    body {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .app-header {
+      position: sticky;
+      z-index: 30;
+      top: 0;
+      min-height: var(--header-height);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .header-inner {
+      width: min(1180px, 100%);
+      min-height: var(--header-height);
+      margin: 0 auto;
+      padding: 10px clamp(14px, 2.8vw, 30px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: block;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-mark img { width: 100%; height: 100%; display: block; }
+    .brand-name {
+      min-width: 0;
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.35;
+      letter-spacing: .01em;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      text-wrap: balance;
+    }
+    .header-actions { flex-shrink: 0; margin-left: auto; display: flex; align-items: center; gap: 16px; }
+    .header-actions button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .header-actions button:focus:not(:focus-visible) { outline: none; }
+    .button {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .button:active { transform: translateY(1px); }
+    .language-button {
+      padding: 5px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .language-button:hover { color: var(--text); }
+    .language-button:active { opacity: .65; }
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .icon-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .icon-button:active { transform: translateY(1px); }
+    .icon-button svg { width: 18px; height: 18px; display: block; }
+    .header-icon-button {
+      width: auto;
+      height: auto;
+      padding: 5px 1px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .header-icon-button:hover { border-color: transparent; background: transparent; color: var(--text); }
+    .header-icon-button:active { transform: none; opacity: .65; }
+    .header-icon-button svg { width: 20px; height: 20px; }
+    .main {
+      flex: 1 0 auto;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 2.8vw, 30px) 32px;
+    }
+    .page-intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 2px 18px;
+    }
+    .page-intro p { margin: 0; overflow-wrap: anywhere; max-width: 760px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--accent);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .local-badge svg { width: 15px; height: 15px; display: block; }
+    .workspace {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 14px; font-size: 13px; font-weight: 650; line-height: 1.4; }
+    .button svg { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
+    .button span { min-width: 0; overflow-wrap: anywhere; }
+    .button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
+    .button.secondary { color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 24%, var(--line)); }
+    .button.secondary:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: var(--accent); }
+    .button.quiet { color: var(--muted); border-color: transparent; background: transparent; }
+    .button.quiet:hover { color: var(--text); background: var(--surface-hover); }
+    .button.quiet.danger { color: var(--danger); }
+    .button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .button.danger { color: var(--danger); }
+    .help-build-info summary, .dialog-close { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .help-build-info { margin-top: 22px; border-block: 1px solid var(--line); }
+    .help-build-info > summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 2px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .help-build-info > summary::-webkit-details-marker { display: none; }
+    .help-build-info > summary:hover { color: var(--accent); }
+    .about-icon { width: 19px; height: 19px; flex: 0 0 auto; color: var(--accent); }
+    .about-chevron { width: 16px; height: 16px; flex: 0 0 auto; margin-left: auto; color: var(--muted); }
+    .help-build-info[open] .about-chevron { transform: rotate(180deg); }
+    .about-list { margin: 0; padding: 0 2px 10px; }
+    .about-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: 8px 14px; padding: 11px 0; }
+    .about-row + .about-row, .license-details { border-top: 1px solid var(--line); }
+    .about-row dt { color: var(--muted); font-size: 12px; }
+    .about-row dd { margin: 0; overflow-wrap: anywhere; text-align: right; font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+    #buildVersion { font-weight: 700; color: var(--accent); }
+    #builtAt { font-size: 12px; }
+    .license-details > summary { min-height: 44px; padding: 12px 2px; color: var(--accent); cursor: pointer; font-size: 12px; font-weight: 600; }
+    .license-text { margin: 0 0 14px; padding: 0 2px; color: var(--muted); font-family: inherit; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 32px; color: var(--muted); font-size: 12px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .footer-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+    .footer-link:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+    .footer-link:hover { text-decoration: underline; }
+    .footer-link svg { width: 15px; height: 15px; }
+    /* Reusable toast / Undo component. Canonical source: components/toast.html */
+    .app-toast {
+      position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60;
+      display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 36px));
+      padding: 10px 12px 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); opacity: 0;
+      transform: translateY(12px); pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    }
+    .app-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .app-toast[data-tone="success"] { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+    .app-toast[data-tone="warning"] { border-color: #c58a24; }
+    .app-toast-message { min-width: 0; flex: 1 1 auto; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+    .app-toast-action { flex: 0 0 auto; min-height: 44px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .app-toast-action:hover { background: var(--surface-hover); }
+    .app-toast-action[hidden] { display: none; }
+    dialog {
+      width: min(640px, calc(100% - 28px));
+      max-height: min(760px, calc(100dvh - 28px));
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+    dialog::backdrop { background: rgba(15, 17, 14, .52); backdrop-filter: blur(4px); }
+    #helpDialog[open] {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 auto;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-header h2 { margin: 0; font-size: 17px; }
+    .dialog-close {
+      display: grid; place-items: center; flex: 0 0 auto;
+      width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px;
+      background: transparent; color: var(--text); cursor: pointer;
+    }
+    .dialog-close:hover { color: var(--muted); }
+    .dialog-close svg { width: 18px; height: 18px; }
+    .dialog-body {
+      min-height: 0;
+      flex: 1 1 auto;
+      padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dialog-body h3 {
+      margin: 25px 0 8px;
+      padding-top: 19px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+      font-size: 14px;
+    }
+    .dialog-body h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .dialog-body p, .dialog-body li { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .dialog-body p { margin: 8px 0 0; }
+    .dialog-body ul, .dialog-body ol { margin: 8px 0 0; padding-left: 22px; }
+    .dialog-body li + li { margin-top: 7px; }
+
+    /* Reusable confirmation component. Canonical source: components/confirm-dialog.html */
+    .app-confirm-dialog { width: min(420px, calc(100% - 24px)); max-width: 100%; }
+    .app-confirm-dialog::backdrop { background: rgba(15, 17, 14, .48); backdrop-filter: blur(3px); }
+    .app-confirm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .app-confirm-title { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+    .app-confirm-close {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .app-confirm-close:hover { opacity: .7; }
+    .app-confirm-close svg { width: 18px; height: 18px; }
+    .app-confirm-body { padding: 18px; }
+    .app-confirm-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .app-confirm-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .app-confirm-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 760;
+      cursor: pointer;
+    }
+    .app-confirm-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .app-confirm-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .app-confirm-button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .app-confirm-button.danger { border-color: var(--danger); background: var(--danger); color: #fff; }
+    .app-confirm-button:focus-visible, .app-confirm-close:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    code { padding: 1px 5px; border-radius: 5px; background: var(--surface-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 820px) {
+      .page-intro { align-items: stretch; flex-direction: column; gap: 0; }
+      .local-badge, body > footer { display: none; }
+    }
+    @media (max-height: 460px) {
+      .app-header { position: static; }
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      .header-actions { gap: 8px; }
+      .dialog-close { width: 44px; height: 44px; }
+      .dialog-header { padding: 9px 12px 9px 18px; }
+      .language-button { min-height: 44px; min-width: 44px; padding: 5px; }
+      .header-icon-button { width: 44px; height: 44px; padding: 0; }
+    }
+    @media (max-width: 520px) {
+      :root { --header-height: 58px; }
+      .header-inner { padding-block: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-name { font-size: 15px; }
+      .header-inner { gap: 8px; }
+      .brand { gap: 8px; }
+      .app-toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
+      #helpDialog {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      #helpDialog .dialog-body {
+        padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+      }
+      .app-confirm-dialog {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 22px 22px 0 0;
+      }
+      .app-confirm-dialog::backdrop { background: rgba(0, 0, 0, .42); backdrop-filter: blur(2px); }
+      .app-confirm-header { padding: 14px 18px 12px; }
+      .app-confirm-body { padding: 12px 18px calc(env(safe-area-inset-bottom) + 18px); }
+      .app-confirm-message { font-size: 14px; line-height: 1.75; }
+      .app-confirm-actions { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
+      .app-confirm-button { min-height: 48px; font-size: 14px; }
+    }
+    /* Two slots share the native media, file picker and segmented control patterns. */
+    [hidden] { display: none !important; }
+    .symbol-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+    :is(select, label, button, .seek) { touch-action: manipulation; }
+    select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .workspace { --gap: 16px; --frame-height: 294px; --marker: #98580b; min-width: 0; }
+    .workspace .button { min-height: 44px; padding: 9px 13px; line-height: 1.35; }
+    .workspace .button.square { width: 44px; padding: 0; }
+    .workspace .button.quiet:not(.danger) { color: var(--accent); }
+    .workspace .button.quiet:hover { background: var(--accent-soft); }
+    .workspace .button.quiet.danger:hover { background: #fff1ee; }
+    .batch, .file-buttons, .drop-hint, .view-options, .views, .slot-head, .audible,
+    .controls, .play-group, .play-settings, .speed, .timeline-head, .relative, .other-controls,
+    .loop-row, .loop-switch, .adjust-actions, .notice { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .batch, .file-buttons, .timeline-head, .controls, .play-group, .play-settings,
+    .other-controls, .loop-row, .adjust-actions, .notice { flex-wrap: wrap; }
+    .batch { justify-content: center; padding: 4px 0 20px; gap: 18px; }
+    .drop-hint, .hint { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; }
+    .drop-hint .icon { color: var(--accent); }
+    .media-fallback, .workspace .button.media-fallback { display: none; }
+    [data-dragging] { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: var(--radius); }
+    .batch[data-dragging], .slot[data-dragging] .media-stage { background: var(--accent-soft); }
+    .view-options { justify-content: space-between; margin: -4px 0 8px; gap: 4px; }
+    .views { gap: 2px; }
+    .segments {
+      display: inline-flex;
+      min-width: 0;
+      border-radius: 11px;
+      padding: 3px;
+      background: var(--surface-muted);
+      gap: 2px;
+    }
+    .segments label { position: relative; flex: 1 1 auto; }
+    .segments input { cursor: pointer; position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; }
+    .segments input + span {
+      min-height: 38px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 13px;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .segments input:hover + span { color: var(--accent); }
+    .segments input:checked + span { color: var(--accent); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .segments input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
+    .segments input:disabled { cursor: not-allowed; }
+    .segments input:disabled + span { opacity: .6; }
+    .segments .icon { width: 17px; height: 17px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .pair[data-placement="column"] { grid-template-columns: minmax(0, 1fr); }
+    .slot { min-width: 0; container-type: inline-size; position: relative; }
+    .slot:has([aria-expanded="true"]) { z-index: 5; }
+    .slot-head { min-height: 44px; margin: 0 0 5px; padding: 0 1px; }
+    .slot-id {
+      display: grid;
+      place-items: center;
+      flex: 0 0 25px;
+      height: 25px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 750;
+    }
+    .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+    .time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .source-time { color: var(--muted); font-size: 14px; font-weight: 550; }
+    .audible { color: var(--accent); }
+    .app-popover { position: relative; display: inline-flex; margin-right: -6px; }
+    .app-popover-panel {
+      position: absolute; z-index: 55; top: calc(100% + 2px); right: 0;
+      width: min(198px, calc(100vw - 28px)); padding: 5px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: var(--shadow-md); transform: translateX(var(--popover-shift-x, 0px));
+    }
+    .app-popover-panel .button { width: 100%; justify-content: flex-start; text-align: left; }
+    .media-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 245px;
+      padding: 20px 10px;
+      border: 1px dashed #adc3ba;
+      border-radius: 12px;
+      background: #f6faf8;
+      overflow: hidden;
+    }
+    .slot[data-state="ready"] .media-stage {
+      min-height: 0; height: var(--frame-height); border: 0; background: #121715; padding: 0;
+    }
+    .media-stage video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .slot:not([data-state="ready"]) video { visibility: hidden; }
+    .slot-picker { display: grid; gap: 12px; justify-items: center; max-width: 100%; text-align: center; }
+    .slot-picker .file-buttons { justify-content: center; gap: 4px; }
+    .film { display: block; color: var(--accent); width: 94px; height: auto; margin: 0 0 4px; }
+    .slot[data-slot="B"] .film { color: #4b7579; }
+    .slot-feedback { color: var(--muted); max-width: 34em; font-size: 13px; overflow-wrap: anywhere; }
+    .slot-feedback:empty { display: none; }
+    .slot[data-state="error"] .slot-feedback, .error, .hint.error { color: var(--danger); }
+    .slot:not([data-state="empty"]) .film { display: none; }
+    .slot .drop-hint { font-size: 12px; }
+    .notice { margin: 12px 0; color: var(--muted); font-size: 13px; }
+    .notice.error { color: var(--danger); }
+    .notice span { overflow-wrap: anywhere; }
+    .timeline { margin: 17px 0 4px; }
+    .timeline-head { justify-content: space-between; font-size: 13px; font-weight: 550; }
+    .elapsed { color: var(--muted); }
+    #elapsed { color: var(--text); font-weight: 650; }
+    .relative { color: var(--marker); gap: 5px; font-variant-numeric: tabular-nums; }
+    .relative .icon { width: 16px; height: 16px; }
+    .rail { position: relative; }
+    .seek {
+      --progress: 0%;
+      --track: linear-gradient(to right, var(--accent) var(--progress), #dce3df var(--progress));
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      touch-action: pan-y;
+      z-index: 1;
+      border-radius: 6px;
+    }
+    .seek::-webkit-slider-runnable-track { height: 6px; border-radius: 5px; background: var(--track); }
+    .seek::-moz-range-track { height: 6px; border-radius: 5px; background: var(--track); }
+    .seek::-webkit-slider-thumb {
+      appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 2px solid var(--surface);
+      border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px #16624f55, var(--shadow-sm);
+    }
+    .seek::-moz-range-thumb {
+      box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--surface);
+      border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px #16624f55, var(--shadow-sm);
+    }
+    .markers { position: absolute; left: 9px; right: 9px; top: 50%; pointer-events: none; }
+    #syncPin { position: absolute; top: -12px; height: 23px; width: 2px; margin-left: -1px; background: var(--marker); }
+    #syncPin::before { content: ""; position: absolute; width: 7px; height: 7px; left: -2.5px; top: -3px; transform: rotate(45deg); background: inherit; }
+    #loopBand { position: absolute; height: 18px; top: -9px; background: #16624f21; border-inline: 2px solid #16624f9e; }
+    #loopBand.active { background: #51b69255; border-color: var(--accent); }
+    .controls { justify-content: space-between; gap: 10px; }
+    .play-settings { gap: 16px; }
+    .speed { font-size: 13px; color: var(--muted); font-weight: 550; }
+    .speed select { min-height: 44px; font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 0 8px; cursor: pointer; }
+    #play { min-width: 128px; }
+    .other-controls { margin-top: 14px; padding-top: 9px; border-top: 1px solid var(--line); }
+    .other-controls > .button:first-child { margin-left: -7px; }
+    #loopOptions[aria-expanded="true"] i { transform: rotate(180deg); }
+    #activeLoop { font-size: 11px; padding: 2px 6px; background: var(--accent-soft); border-radius: 5px; }
+    #loopPanel { padding: 8px 0 2px; }
+    #loopHint { margin: 6px 0 0; font-size: 12px; }
+    #loopHint:empty { display: none; }
+    .loop-row .time { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .loop-switch { min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .loop-switch input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+    .loop-switch:has(:disabled) { color: var(--muted); cursor: default; }
+    .solo-buttons { display: grid; grid-template-columns: minmax(48px, .66fr) repeat(2,1fr); gap: 8px; }
+    .solo-buttons .button { padding-inline: 3px; }
+    #adjustPanel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 13px; }
+    .adjust-actions { margin-top: 10px; }
+    .app-toast:not(.show) { visibility: hidden; }
+    #player.expanded {
+      display: flex; flex-direction: column; justify-content: safe center; position: fixed; inset: 0;
+      z-index: 80; width: 100%; max-width: none; height: 100%; height: 100dvh;
+      border: 0; border-radius: 0; background: var(--surface); overflow: auto; overscroll-behavior: contain;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    #player.expanded > * { flex-shrink: 0; }
+    html:has(#player.expanded) { overflow: hidden; }
+
+    @container (max-width: 320px) {
+      .slot-head { gap: 5px; }
+      .file-name, .source-time { font-size: 12px; }
+      .solo-buttons { gap: 5px; grid-template-columns: 44px 1fr 1fr; }
+      .solo-buttons .button { gap: 3px; font-size: 12px; }
+    }
+    @container (max-width: 235px) {
+      .file-name { display: none; }
+      .slot-head { gap: 3px; justify-content: space-between; }
+      .slot-head .slot-id { flex-basis: 20px; height: 21px; font-size: 12px; }
+      .slot-head .source-time { font-size: 11px; }
+      .slot-head .audible { position: absolute; top: 49px; left: 5px; z-index: 1; padding: 3px; border-radius: 4px; color: white; background: #101714ce; pointer-events: none; }
+      .solo-buttons { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .solo-buttons [data-solo] { grid-column: 1/-1; }
+      .solo-buttons [data-step] .icon { display: none; }
+    }
+    @media (max-width: 820px), (pointer: coarse) {
+      .drop-hint { display: none; }
+      .media-fallback, .workspace .button.media-fallback { display: inline-flex; }
+      .segments input + span { min-height: 44px; min-width: 44px; }
+      .batch { gap: 7px; }
+      .slot-picker .file-buttons { flex-direction: column; }
+      .slot-picker { gap: 6px; }
+      .media-stage { padding: 12px 5px; }
+    }
+    @media (max-width: 920px) {
+      .controls { align-items: stretch; }
+      .play-group { flex: 1 1 auto; }
+      .play-group .button { flex: 1 1 auto; }
+      .play-settings { gap: 10px; justify-content: space-between; }
+      .controls:has(#backToCue:not([hidden])) .play-settings { flex: 1 1 100%; }
+      .controls:has(#backToCue:not([hidden])) .play-settings .audio { margin-left: auto; }
+    }
+    @media (max-width: 920px), (max-height: 570px) {
+      /* Keep Undo away from the seek bar and the repeat controls on short screens. */
+      .workspace .app-toast {
+        top: calc(5px + env(safe-area-inset-top)); bottom: auto; left: 10px; right: auto;
+        max-width: min(420px, calc(100vw - 124px)); padding: 2px 6px 2px 10px; gap: 4px;
+      }
+      .workspace .app-toast-message { font-size: 12px; }
+    }
+    @media (max-width: 680px) {
+      .main { padding: 12px 10px calc(16px + env(safe-area-inset-bottom)); }
+      .page-intro { padding: 0 4px 12px; }
+      .page-intro p { font-size: 12px; }
+      .workspace { --gap: 10px; padding: 10px; border-radius: 14px; }
+      .workspace .button { gap: 6px; padding: 7px 10px; font-size: 13px; }
+      .workspace .views .button { padding: 0; min-width: 44px; }
+      .views .button span { display: none; }
+      .view-options { margin: 0 0 4px; flex-wrap: wrap; }
+      .views { margin-left: auto; gap: 0; }
+      .segments input + span { padding: 3px 8px; gap: 4px; font-size: 12px; }
+      .slot-head { margin-bottom: 1px; }
+      .pair:not([data-placement="row"]) { grid-template-columns: minmax(0,1fr); }
+      .slot-picker .file-buttons { flex-direction: row; }
+      .slot-picker .film { width: 62px; margin: 0; }
+      .media-stage { min-height: 143px; }
+      .batch { padding: 4px 0 6px; flex-direction: column; }
+      .batch .file-buttons { justify-content: center; }
+      .hint { font-size: 12px; }
+      .timeline { margin: 12px 0 0; }
+      .controls { gap: 9px; }
+      .play-settings { flex: 1 1 100%; }
+      .play-group { display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #play { grid-column: 1/-1; min-width: 0; }
+      .play-group .button { padding-inline: 4px; }
+      .timeline-head { font-size: 12px; }
+      .speed select { padding: 0 4px; font-size: 16px; }
+      .other-controls { margin-top: 8px; padding-top: 5px; justify-content: space-between; gap: 0; }
+      .other-controls .button { padding-inline: 5px; }
+      .other-controls > .button:first-child { margin-left: 0; }
+      #loopPanel .loop-row { display: grid; grid-template-columns: 1fr 1fr; }
+      #loopPanel .button { flex-wrap: wrap; padding-inline: 5px; }
+      #loopPanel .button .time { flex-basis: 100%; }
+      .adjust-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #align { grid-column: 1/-1; }
+      .adjust-actions .button { padding-inline: 4px; }
+      #adjustPanel { padding-top: 10px; margin-top: 12px; }
+      .slot-picker .button { padding-inline: 7px; }
+    }
+    @media (max-width: 460px) {
+      .app-header { position: static; }
+      .view-options .segments input + span { padding-inline: 6px; }
+      .speed { gap: 5px; }
+      .play-group .button, .other-controls .button, .adjust-actions .button { font-size: 12px; gap: 4px; }
+      .play-group #play { font-size: 14px; }
+      .workspace .button svg, .segments .icon { width: 16px; height: 16px; flex-basis: 16px; }
+      .slot-head .file-name { font-size: 13px; }
+      .workspace .solo-buttons .button { padding-inline: 2px; }
+      .main:has(.workspace.has-pair) { padding-top: 6px; }
+      .main:has(.workspace.has-pair) .page-intro { display: none; }
+    }
+    @media (max-width: 390px) {
+      .workspace .speed > span, .other-controls #activeLoop:not([hidden]) + i { display: none; }
+      .view-options .segments [data-icon] span { display: none; }
+      .view-options .segments .icon { width: 19px; height: 19px; }
+      .workspace .speed select { min-width: 72px; }
+      .workspace .batch .button { padding-inline: 6px; font-size: 12px; }
+      .workspace .segments input + span { padding-inline: 6px; }
+      #reset .icon { display: none; }
+      .workspace .audio .icon { width: 14px; height: 14px; }
+      .play-group .button:not(#play) .icon { display: none; }
+    }
+    @media (max-height: 510px) and (orientation: landscape) {
+      .main { padding: 6px 12px; }
+      .main:has(.workspace.has-pair) .page-intro { display: none; }
+      .workspace { padding: 8px 12px; --gap: 10px; }
+      .view-options { margin: 0; }
+      .slot-head { margin: 0; }
+      .timeline { margin: 6px 0 0; }
+      .timeline-head { font-size: 12px; }
+      .controls { gap: 8px; }
+      .play-group { width: auto; display: flex; flex: 1 1 auto; }
+      .controls .play-settings, .controls:has(#backToCue:not([hidden])) .play-settings { flex: 0 1 auto; }
+      .speed > span, .play-group .button:not(#play) .icon { display: none; }
+      .segments input + span { padding-inline: 8px; }
+      .workspace .play-group .button { padding-inline: 6px; min-width: 0; }
+      .other-controls { margin-top: 6px; padding-top: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img id="appBrandIcon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNjYyNGYiLz4KICA8cGF0aCBkPSJNMTAgMTlhMiAyIDAgMCAxIDMtMS42NWwxNS43IDEzYTIuMSAyLjEgMCAwIDEgMCAzLjNMMTMgNDYuNjVBMiAyIDAgMCAxIDEwIDQ1Wk0zNyAxOWEyIDIgMCAwIDEgMy0xLjY1bDE1LjcgMTNhMi4xIDIuMSAwIDAgMSAwIDMuM0w0MCA0Ni42NUEyIDIgMCAwIDEgMzcgNDVaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTMyIDEydjQwIiBzdHJva2U9IiM5MmRkYmQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=" alt="">
+        </div>
+        <h1 class="brand-name" id="brandName"></h1>
+      </div>
+      <div class="header-actions">
+        <button class="language-button" id="languageButton" type="button" title="英語に切り替え" aria-label="英語に切り替え">EN</button>
+        <button class="icon-button header-icon-button" id="helpButton" type="button" aria-haspopup="dialog" aria-controls="helpDialog" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-intro">
+      <p id="description"></p>
+      <div class="local-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
+        <span data-i18n="localBadge">完全ローカル処理</span>
+      </div>
+    </div>
+
+    <!-- APP:BEGIN -->
+    <svg class="symbol-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="ic-add" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/></symbol>
+        <symbol id="ic-drop" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+        <symbol id="ic-file" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+        <symbol id="ic-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1.6 1.6 0 0 1 2.4-1.4l13.3 8a1.6 1.6 0 0 1 0 2.8l-13.3 8A1.6 1.6 0 0 1 5 20Z"/></symbol>
+        <symbol id="ic-pause" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14M16.5 5v14"/></symbol>
+        <symbol id="ic-earlier" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 9M3 3v6h6m3-2v5l3 2"/></symbol>
+        <symbol id="ic-anchor" viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
+        <symbol id="ic-align" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+        <symbol id="ic-link" viewBox="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2m6 0h2a5 5 0 1 0 0-10h-2M7 12h10"/></symbol>
+        <symbol id="ic-repeat" viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14m-4-4 4 4-4 4m5 3v2a3 3 0 0 1-3 3H4m4-4-4 4 4 4"/></symbol>
+        <symbol id="ic-full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+        <symbol id="ic-collapse" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
+        <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/></symbol>
+        <symbol id="ic-row" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+        <symbol id="ic-column" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 12h20"/></symbol>
+        <symbol id="ic-volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+        <symbol id="ic-mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
+        <symbol id="ic-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+        <symbol id="ic-remove" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+        <symbol id="ic-left" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
+        <symbol id="ic-right" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7L5 19Z"/></symbol>
+        <symbol id="ic-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="ic-start" viewBox="0 0 24 24"><path d="M13 4H6v16h7m-3-8h11"/></symbol>
+        <symbol id="ic-end" viewBox="0 0 24 24"><path d="M11 4h7v16h-7M3 12h11"/></symbol>
+      </defs>
+    </svg>
+
+    <template id="slotTemplate">
+      <section class="slot" data-drop>
+        <div class="slot-head">
+          <span class="slot-id"></span>
+          <bdi class="file-name"></bdi>
+          <span class="audible" data-icon="volume" hidden></span>
+          <span class="time source-time"></span>
+          <div class="app-popover" hidden>
+            <button type="button" class="button quiet square" data-icon="more" aria-expanded="false" data-popover-trigger></button>
+            <div class="app-popover-panel" data-popover-panel hidden>
+              <button type="button" class="button quiet" data-icon="file" data-pick><span data-i18n="replace"></span></button>
+              <button type="button" class="button quiet media-fallback" data-fallback><span data-i18n="chooseFiles"></span></button>
+              <button type="button" class="button quiet danger" data-icon="remove" data-remove><span data-i18n="remove"></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="media-stage">
+          <div class="slot-picker">
+            <svg class="film" viewBox="0 0 112 78" fill="none" aria-hidden="true">
+              <rect x="19" y="10" width="84" height="55" rx="9" transform="rotate(8 61 38)" fill="currentColor" fill-opacity=".12"/>
+              <rect x="8" y="13" width="86" height="56" rx="9" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+              <path d="M18 45q16-15 30-1t36-8v20a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4Z" fill="currentColor" fill-opacity=".14"/>
+              <path d="M18 29h6m54 0h6M18 54h6m54 0h6" stroke="currentColor" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+              <path d="M44 31a2 2 0 0 1 3-1.7l16 10a2 2 0 0 1 0 3.4l-16 10a2 2 0 0 1-3-1.7Z" fill="currentColor"/>
+            </svg>
+            <div class="slot-feedback" role="status"></div>
+            <div class="file-buttons">
+              <button type="button" class="button secondary" data-pick></button>
+              <button type="button" class="button quiet media-fallback" data-fallback><span data-i18n="chooseFiles"></span></button>
+            </div>
+            <span class="drop-hint" data-icon="drop"><span data-i18n="dropOne"></span></span>
+          </div>
+        </div>
+        <input type="file" accept="video/*" data-media hidden>
+        <input type="file" data-unrestricted hidden>
+        <div class="solo" hidden>
+          <input class="seek" type="range" min="0" max="1" step="0.001" value="0">
+          <div class="solo-buttons">
+            <button type="button" class="button secondary" data-solo data-icon="play"></button>
+            <button type="button" class="button" data-step="-0.05" data-icon="left"><span data-i18n="stepBack"></span></button>
+            <button type="button" class="button" data-step="0.05" data-icon="right"><span data-i18n="stepNext"></span></button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <section id="player" class="workspace" data-i18n-aria-label="player">
+      <div class="batch" id="pairPicker" data-drop>
+        <div class="file-buttons">
+          <button type="button" class="button primary" id="pickVideos" data-icon="add"><span data-i18n="choose"></span></button>
+          <button type="button" class="button secondary media-fallback" id="pickFiles" data-icon="file"><span data-i18n="chooseFiles"></span></button>
+        </div>
+        <span class="drop-hint" data-icon="drop"><span data-i18n="dropPair"></span></span>
+        <span class="media-fallback hint" data-i18n="twoAtOnce"></span>
+        <input type="file" id="videoInput" multiple accept="video/*" hidden>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+      <div id="viewOptions" class="view-options" hidden>
+        <div class="segments" role="radiogroup" data-i18n-aria-label="layout">
+          <label><input type="radio" name="layout" value="auto" checked><span data-i18n="auto"></span></label>
+          <label><input type="radio" name="layout" value="row" data-i18n-aria-label="row" data-i18n-title="row"><span data-icon="row"><span data-i18n="row"></span></span></label>
+          <label><input type="radio" name="layout" value="column" data-i18n-aria-label="column" data-i18n-title="column"><span data-icon="column"><span data-i18n="column"></span></span></label>
+        </div>
+        <div class="views">
+          <button type="button" class="button quiet" id="swap" data-icon="swap" data-i18n-aria-label="swap" data-i18n-title="swap"><span data-i18n="swap"></span></button>
+          <button type="button" class="button quiet" id="fullscreen" aria-pressed="false" data-icon="full"><span></span></button>
+        </div>
+      </div>
+      <div class="pair" id="pair"></div>
+      <div class="notice" id="notice" hidden>
+        <span id="noticeText" role="status" aria-live="polite"></span>
+        <button type="button" id="retryMuted" class="button" data-icon="mute" hidden><span data-i18n="retryMuted"></span></button>
+      </div>
+
+      <div id="transport" hidden>
+        <div class="timeline">
+          <div class="timeline-head">
+            <span class="elapsed time"><span id="elapsed"></span> / <span id="total"></span></span>
+            <span class="relative" id="relative" data-icon="anchor" hidden><span></span></span>
+          </div>
+          <div class="rail">
+            <div class="markers" aria-hidden="true"><i id="loopBand" hidden></i><i id="syncPin" hidden></i></div>
+            <input class="seek" type="range" id="seek" min="0" max="1" step="0.001" value="0" data-i18n-aria-label="commonBar">
+          </div>
+        </div>
+        <div class="controls">
+          <div class="play-group">
+            <button type="button" class="button primary" id="play" data-icon="play" disabled><span></span></button>
+            <button type="button" class="button" id="preroll" data-icon="earlier" hidden><span></span></button>
+            <button type="button" class="button" id="backToCue" data-icon="anchor" hidden><span data-i18n="backToCue"></span></button>
+          </div>
+          <div class="play-settings">
+            <label class="speed"><span data-i18n="speed"></span>
+              <select id="speed" data-i18n-aria-label="speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+            <div class="segments audio" role="radiogroup" data-i18n-aria-label="audio">
+              <label><input type="radio" name="audio" value="A" data-i18n-aria-label="audioA" checked><span data-icon="volume">A</span></label>
+              <label><input type="radio" name="audio" value="B" data-i18n-aria-label="audioB"><span data-icon="volume">B</span></label>
+              <label><input type="radio" name="audio" value="mute"><span data-icon="mute"><span data-i18n="mute"></span></span></label>
+            </div>
+          </div>
+        </div>
+        <div class="other-controls">
+          <button type="button" class="button quiet" id="adjust" data-icon="align" disabled><span data-i18n="adjust"></span></button>
+          <button type="button" class="button quiet" id="loopOptions" data-icon="repeat" aria-expanded="false" aria-controls="loopPanel" disabled>
+            <span data-i18n="loop"></span><span id="activeLoop" hidden></span><i data-icon="down"></i>
+          </button>
+        </div>
+        <div id="loopPanel" hidden>
+          <div class="loop-row">
+            <button type="button" id="loopIn" class="button" data-icon="start"><span data-i18n="loopIn"></span><span class="time"></span></button>
+            <button type="button" id="loopOut" class="button" data-icon="end"><span data-i18n="loopOut"></span><span class="time"></span></button>
+            <label class="loop-switch"><input type="checkbox" id="loopEnabled" disabled><span data-i18n="enableLoop"></span></label>
+            <button type="button" id="clearLoop" class="button quiet" data-icon="remove"><span data-i18n="clearLoop"></span></button>
+          </div>
+          <p class="hint" role="status" id="loopHint"></p>
+        </div>
+      </div>
+      <div id="adjustPanel" hidden>
+        <p class="hint" id="adjustHint" role="status"></p>
+        <div class="adjust-actions">
+          <button type="button" id="align" class="button primary" data-icon="link"><span data-i18n="align"></span></button>
+          <button type="button" id="cancel" class="button" data-i18n="cancel"></button>
+          <button type="button" id="reset" class="button quiet" data-icon="earlier"><span data-i18n="reset"></span></button>
+        </div>
+      </div>
+      <div class="sr-only" role="status" id="announcement" aria-live="polite"></div>
+    </section>
+    <!-- APP:END -->
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-meta"><span id="footerVersion"></span><span aria-hidden="true">·</span><span id="footerLicense"></span></div>
+      <a class="footer-link" id="footerRepo" target="_blank" rel="noopener noreferrer" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
+  <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true" data-tone="default">
+    <span class="app-toast-message" id="appToastMessage"></span>
+    <button class="app-toast-action" id="appToastAction" type="button" hidden></button>
+  </div>
+
+  <!-- Reusable confirmation component. Keep in sync with components/confirm-dialog.html. -->
+  <dialog class="app-confirm-dialog" id="appConfirmDialog" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
+    <div class="app-confirm-header">
+      <h2 class="app-confirm-title" id="appConfirmTitle">確認</h2>
+      <button class="app-confirm-close" id="appConfirmClose" type="button" data-i18n-aria-label="close" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="app-confirm-body">
+      <p class="app-confirm-message" id="appConfirmMessage"></p>
+      <div class="app-confirm-actions">
+        <button class="app-confirm-button" id="appConfirmCancel" type="button">キャンセル</button>
+        <button class="app-confirm-button primary" id="appConfirmOk" type="button">実行する</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialog-header">
+      <h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2>
+      <button class="dialog-close" id="closeHelpButton" type="button" data-i18n-title="close" data-i18n-aria-label="close" title="閉じる" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <!-- APP:HELP:BEGIN -->
+      <h3 data-i18n="helpBasicsTitle"></h3>
+      <ol>
+        <li data-i18n="helpStep1"></li>
+        <li data-i18n="helpStep2"></li>
+        <li data-i18n="helpStep3"></li>
+      </ol>
+      <h3 data-i18n="helpAlignTitle"></h3>
+      <ol>
+        <li data-i18n="helpAlign1"></li>
+        <li data-i18n="helpAlign2"></li>
+        <li data-i18n="helpAlign3"></li>
+      </ol>
+      <h3 data-i18n="loop"></h3>
+      <p data-i18n="helpLoop"></p>
+      <h3 data-i18n="keys"></h3>
+      <p data-i18n="helpKeys"></p>
+      <h3 data-i18n="helpPrivacyTitle"></h3>
+      <p data-i18n="helpPrivacyBody"></p>
+      <h3 data-i18n="helpNotesTitle"></h3>
+      <ul>
+        <li data-i18n="helpFormats"></li>
+        <li data-i18n="helpPrecision"></li>
+        <li data-i18n="helpMobile"></li>
+      </ul>
+      <!-- APP:HELP:END -->
+      <details class="help-build-info">
+        <summary>
+          <svg class="about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="buildInfo">アプリ情報</span>
+          <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <dl class="about-list">
+          <div class="about-row"><dt data-i18n="appVersion">バージョン</dt><dd id="buildVersion"></dd></div>
+          <div class="about-row"><dt data-i18n="appLicense">ライセンス</dt><dd id="appLicense"></dd></div>
+          <div class="about-row"><dt data-i18n="builtAt">生成日時</dt><dd id="builtAt"></dd></div>
+        </dl>
+        <details class="license-details">
+          <summary data-i18n="licenseTextTitle">ライセンス全文</summary>
+          <pre class="license-text" id="appLicenseText"></pre>
+        </details>
+        <details class="license-details" id="thirdParty" hidden>
+          <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
+          <pre class="license-text" id="thirdPartyText"></pre>
+        </details>
+      </details>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Dual Video Player","nameJa":"動画を並べて再生","slug":"dual-video-player","version":"1.0.0","description":"Play two videos side by side and line up the moments you want to compare.","descriptionJa":"2本の動画を並べて、同じ瞬間から見比べられます。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-dual-video-player"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-22T09:33:42.6418245Z","repositoryUrl":"https://github.com/ttomohisa/htmlapps-dual-video-player","licenseText":"MIT License\n\nCopyright (c) 2026 ttomohisa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.","thirdPartyNotices":"","app":{"name":"Dual Video Player","slug":"dual-video-player","version":"1.0.0"},"dependencies":[]};
+      // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
+      const assetBundle = {"schemaVersion":2,"dependencies":{}};
+      const blobUrls = new Set();
+      const assetByteCache = new Map();
+
+      function decodeBase64Bytes(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        return bytes;
+      }
+
+      function getAsset(dependencyId, assetKey) {
+        const asset = assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey];
+        if (!asset) throw new Error(`Embedded asset not found: ${dependencyId}/${assetKey}`);
+        return asset;
+      }
+
+      async function inflateAsset(asset) {
+        const stored = decodeBase64Bytes(asset.base64);
+        if (!asset.compression || asset.compression === 'none') return stored;
+        if (asset.compression !== 'gzip') throw new Error(`Unsupported embedded asset compression: ${asset.compression}`);
+        if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot expand gzip-compressed embedded assets.');
+        const stream = new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const expanded = new Uint8Array(await new Response(stream).arrayBuffer());
+        if (Number.isFinite(asset.originalBytes) && expanded.byteLength !== asset.originalBytes) {
+          throw new Error(`Embedded gzip asset size mismatch: expected ${asset.originalBytes}, got ${expanded.byteLength}`);
+        }
+        return expanded;
+      }
+
+      window.StandaloneAssets = Object.freeze({
+        manifest: BUILD_MANIFEST,
+        list() {
+          return Object.entries(assetBundle.dependencies || {}).flatMap(([dependencyId, dependency]) =>
+            Object.keys(dependency.assets || {}).map(assetKey => `${dependencyId}/${assetKey}`));
+        },
+        has(dependencyId, assetKey) {
+          return Boolean(assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey]);
+        },
+        bytes(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          if (asset.compression && asset.compression !== 'none') {
+            throw new Error(`Embedded asset ${dependencyId}/${assetKey} is gzip-compressed; use await StandaloneAssets.bytesAsync().`);
+          }
+          return decodeBase64Bytes(asset.base64);
+        },
+        async bytesAsync(dependencyId, assetKey) {
+          const cacheKey = `${dependencyId}/${assetKey}`;
+          if (!assetByteCache.has(cacheKey)) assetByteCache.set(cacheKey, inflateAsset(getAsset(dependencyId, assetKey)));
+          return new Uint8Array(await assetByteCache.get(cacheKey));
+        },
+        text(dependencyId, assetKey) {
+          return new TextDecoder().decode(this.bytes(dependencyId, assetKey));
+        },
+        async textAsync(dependencyId, assetKey) {
+          return new TextDecoder().decode(await this.bytesAsync(dependencyId, assetKey));
+        },
+        blobUrl(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([this.bytes(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async blobUrlAsync(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([await this.bytesAsync(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async loadClassicScript(dependencyId, assetKey, globalName = '') {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = sourceUrl;
+              script.onload = resolve;
+              script.onerror = () => reject(new Error(`Failed to load embedded script: ${dependencyId}/${assetKey}`));
+              document.head.append(script);
+            });
+            return globalName ? window[globalName] : true;
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        },
+        async importModule(dependencyId, assetKey) {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            return await import(sourceUrl);
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        blobUrls.forEach(url => URL.revokeObjectURL(url));
+        blobUrls.clear();
+      });
+
+      const translations = {
+        "ja": {
+          "player": "動画の比較",
+          "choose": "動画を選択",
+          "chooseFiles": "ファイルから選択",
+          "twoAtOnce": "2本まとめて選べます",
+          "dropPair": "2本まとめて選択、またはここにドロップ",
+          "dropOne": "ここに1本ドロップ",
+          "chooseOne": "動画{slot}を選択",
+          "chooseFrom": "動画{slot}をファイルから選択",
+          "slotName": "動画{slot}",
+          "actions": "動画{slot}の操作",
+          "replace": "選び直す",
+          "remove": "外す",
+          "loading": "動画{slot}を読み込み中…",
+          "invalid": "動画{slot}を再生できません。別の動画か、MP4（H.264）をお試しください。",
+          "invalidLength": "動画{slot}の長さを確認できません。再生位置を移動できる動画を選んでください。",
+          "loadTimeout": "動画{slot}を開けません。再度選ぶか、解像度の低い動画をお試しください。",
+          "onlyOne": "各枠に入れられる動画は1本です。",
+          "onlyTwo": "動画は2本まで選択できます。",
+          "ready": "2本の動画を再生できます",
+          "firstReady": "もう1本の動画を選ぶと同時に再生できます。",
+          "layout": "動画の配置",
+          "auto": "自動",
+          "row": "左右",
+          "column": "上下",
+          "swap": "表示順を入れ替え",
+          "full": "全画面",
+          "exit": "元に戻す",
+          "commonBar": "2本の共通再生位置",
+          "position": "動画{slot}の再生位置",
+          "originalTime": "動画{slot}の再生位置 {now} / {duration}",
+          "play": "同時再生",
+          "pause": "一時停止",
+          "again": "もう一度",
+          "soloPlay": "動画{slot}を再生",
+          "soloPause": "動画{slot}を一時停止",
+          "stepBack": "−0.05秒",
+          "stepNext": "＋0.05秒",
+          "nudgeBack": "動画{slot}を0.05秒戻す",
+          "nudgeNext": "動画{slot}を0.05秒進める",
+          "speed": "速度",
+          "unsupportedRate": "この速度は使えません。1倍速に戻しました。",
+          "audio": "音声",
+          "audioA": "動画Aの音声",
+          "audioB": "動画Bの音声",
+          "mute": "消音",
+          "audible": "動画{slot}の音声を選択中",
+          "adjust": "位置合わせ",
+          "adjustHint": "2本を同じ瞬間で止めて、「ここでそろえる」を押してください。",
+          "adjustEnd": "動画の末尾です。少し前に戻してください。",
+          "adjustPause": "再生中の動画を止めてから、位置をそろえてください。",
+          "align": "ここでそろえる",
+          "cancel": "キャンセル",
+          "reset": "先頭同士に戻す",
+          "preroll": "{seconds}秒前から再生",
+          "backToCue": "基準に戻る",
+          "cue": "基準の瞬間",
+          "before": "基準の{seconds}秒前",
+          "after": "基準の{seconds}秒後",
+          "aligned": "2本の位置をそろえました",
+          "resetDone": "先頭同士に戻しました",
+          "undo": "元に戻す",
+          "undone": "直前の設定に戻しました",
+          "loop": "区間リピート",
+          "loopIn": "ここから",
+          "loopOut": "ここまで",
+          "enableLoop": "繰り返す",
+          "clearLoop": "区間を解除",
+          "on": "オン",
+          "loopHint": "共通バーを動かして、繰り返したい区間の始まりと終わりを指定します。",
+          "needEnd": "終了位置で「ここまで」を押してください。",
+          "needStart": "開始位置で「ここから」を押してください。",
+          "loopInvalid": "終了位置は開始位置より0.3秒以上後にしてください。",
+          "loopReady": "「繰り返す」をオンにすると、この区間をリピートします。",
+          "loopLength": "区間の長さ {seconds}秒",
+          "waiting": "動画{slot}の読み込み待ちです。",
+          "syncing": "2本の位置を合わせています…",
+          "playFailed": "動画{slot}を再生できませんでした。もう一度再生するか、別の動画をお試しください。",
+          "retryMuted": "消音で再試行",
+          "syncFailed": "同期を維持できないため停止しました。再度再生するか、解像度の低い動画をお試しください。",
+          "stalled": "再生待ちが続いたため停止しました。もう一度再生するか、軽い動画をお試しください。",
+          "ended": "動画{slot}の末尾で停止しました",
+          "confirmTitle": "確認",
+          "confirmAction": "実行する",
+          "helpTitle": "使い方と注意事項",
+          "close": "閉じる",
+          "localBadge": "完全ローカル処理",
+          "buildInfo": "アプリ情報",
+          "appVersion": "バージョン",
+          "appLicense": "ライセンス",
+          "builtAt": "生成日時",
+          "licenseTextTitle": "ライセンス全文",
+          "thirdPartyTitle": "使用ライブラリ・ライセンス",
+          "helpBasicsTitle": "動画を並べて見る",
+          "helpStep1": "端末の動画を2本まとめて選ぶか、AとBに1本ずつ入れます。スマホで動画が見つからないときは「ファイルから選択」を使います。",
+          "helpStep2": "「同時再生」を押します。共通バーで2本を一緒に移動できます。速度は共通で、音声はA・B・消音から選びます。",
+          "helpStep3": "配置は自動、左右、上下から選べます。表示順を入れ替えてもA・Bの割り当ては変わりません。各動画の「…」で選び直しや取り外しができます。",
+          "helpAlignTitle": "撮り始めが違うとき",
+          "helpAlign1": "「位置合わせ」を押し、ボールが床に触れる瞬間など、同じ出来事で各動画を止めます。±0.05秒で微調整できます。",
+          "helpAlign2": "「ここでそろえる」で2本の基準を記録します。「2秒前から再生」で直前から見直せます。手前が短い場合は戻れる秒数を表示します。",
+          "helpAlign3": "共通バーは両方の映像がある範囲です。片方が終わると両方止まります。続きは「位置合わせ」で個別に見られます。「先頭同士に戻す」で同期位置と区間を解除します。",
+          "helpLoop": "「ここから」「ここまで」で0.3秒以上の区間を指定し、「繰り返す」をオンにします。区間の外に移動するとリピートがオフになります。",
+          "keys": "キーボード",
+          "helpKeys": "スペースで同時再生・停止、左右キーで1秒移動、Escでメニューを閉じるか、位置合わせや全画面を終了します。操作部にフォーカスがある場合はその操作を優先します。",
+          "helpPrivacyTitle": "プライバシーと保存",
+          "helpPrivacyBody": "動画とファイル名は端末から送信されず、元の動画も変わりません。保存するのは表示言語だけです。再読み込みで動画の選択と設定が消えます。動画の変更や取り外しで基準と区間も消えます。",
+          "helpNotesTitle": "形式と再生の制約",
+          "helpFormats": "MP4、MOV、WebMなど、ブラウザーで再生でき、長さが分かり、位置を移動できる動画が対象です。同じ拡張子でも形式によって開けません。",
+          "helpPrecision": "フレーム単位の同期は保証されません。撮影速度や編集が異なる場合は別の場面で合わせ直してください。",
+          "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。タブを離れると再生を停止します。"
+        },
+        "en": {
+          "player": "Video comparison",
+          "choose": "Choose videos",
+          "chooseFiles": "Choose from files",
+          "twoAtOnce": "Select up to two videos",
+          "dropPair": "Select up to two videos or drop them here",
+          "dropOne": "Drop one video here",
+          "chooseOne": "Choose video {slot}",
+          "chooseFrom": "Choose video {slot} from files",
+          "slotName": "Video {slot}",
+          "actions": "Video {slot} options",
+          "replace": "Replace video",
+          "remove": "Remove",
+          "loading": "Loading video {slot}…",
+          "invalid": "Cannot play video {slot}. Try another video or an H.264 MP4.",
+          "invalidLength": "Video {slot} has no usable duration. Choose a seekable video.",
+          "loadTimeout": "Video {slot} could not be opened. Select it again or try a lower resolution.",
+          "onlyOne": "Choose one video per slot.",
+          "onlyTwo": "Choose up to two videos.",
+          "ready": "Both videos are ready",
+          "firstReady": "Choose another video to play both together.",
+          "layout": "Layout",
+          "auto": "Auto",
+          "row": "Side by side",
+          "column": "Stacked",
+          "swap": "Swap order",
+          "full": "Full screen",
+          "exit": "Exit full screen",
+          "commonBar": "Shared video timeline",
+          "position": "Video {slot} timeline",
+          "originalTime": "Video {slot} position {now} of {duration}",
+          "play": "Play both",
+          "pause": "Pause",
+          "again": "Replay",
+          "soloPlay": "Play video {slot}",
+          "soloPause": "Pause video {slot}",
+          "stepBack": "−0.05 s",
+          "stepNext": "+0.05 s",
+          "nudgeBack": "Move video {slot} back 0.05 seconds",
+          "nudgeNext": "Move video {slot} forward 0.05 seconds",
+          "speed": "Speed",
+          "unsupportedRate": "This speed is unavailable. Switched to 1×.",
+          "audio": "Audio",
+          "audioA": "Video A audio",
+          "audioB": "Video B audio",
+          "mute": "Mute",
+          "audible": "Video {slot} audio selected",
+          "adjust": "Align",
+          "adjustHint": "Pause both videos at the same event, then choose Align here.",
+          "adjustEnd": "One video is at the end. Move it back a little.",
+          "adjustPause": "Pause the playing video to align the two.",
+          "align": "Align here",
+          "cancel": "Cancel",
+          "reset": "Match starts",
+          "preroll": "Play from {seconds}s before",
+          "backToCue": "Go to sync point",
+          "cue": "Sync point",
+          "before": "{seconds}s before sync",
+          "after": "{seconds}s after sync",
+          "aligned": "Sync point set",
+          "resetDone": "Starts matched",
+          "undo": "Undo",
+          "undone": "Previous settings restored",
+          "loop": "Loop range",
+          "loopIn": "Set start",
+          "loopOut": "Set end",
+          "enableLoop": "Repeat",
+          "clearLoop": "Clear range",
+          "on": "On",
+          "loopHint": "Move the shared timeline to set the start and end of the range.",
+          "needEnd": "Move to the end of the range and choose Set end.",
+          "needStart": "Move to the start of the range and choose Set start.",
+          "loopInvalid": "Set the end at least 0.3 seconds after the start.",
+          "loopReady": "Turn on Repeat to loop this range.",
+          "loopLength": "Range length {seconds}s",
+          "waiting": "Waiting for video {slot} to load.",
+          "syncing": "Synchronizing videos…",
+          "playFailed": "Video {slot} could not start. Try playing again or choose another video.",
+          "retryMuted": "Retry muted",
+          "syncFailed": "Playback paused because the videos fell out of sync. Try again or choose lower-resolution videos.",
+          "stalled": "Playback took too long. Try playing again or choose a less demanding video.",
+          "ended": "Stopped at the end of video {slot}",
+          "confirmTitle": "Confirm",
+          "confirmAction": "Continue",
+          "helpTitle": "How to use & notes",
+          "close": "Close",
+          "localBadge": "Fully local processing",
+          "buildInfo": "About this app",
+          "appVersion": "Version",
+          "appLicense": "License",
+          "builtAt": "Built at",
+          "licenseTextTitle": "Full license text",
+          "thirdPartyTitle": "Third-party libraries and licenses",
+          "helpBasicsTitle": "Play two videos together",
+          "helpStep1": "Select two videos together or choose one for each slot. On a phone, use Choose from files if a video is missing from your library.",
+          "helpStep2": "Choose Play both. Use the shared timeline to move both videos together. Speed applies to both. Listen to A or B, or mute both.",
+          "helpStep3": "Choose Auto, Side by side or Stacked. Swapping the display order keeps A and B assigned to the same files. Use each video’s … menu to replace or remove it.",
+          "helpAlignTitle": "When the recordings start at different times",
+          "helpAlign1": "Choose Align, then pause each video at a common event, such as a ball hitting the floor. Adjust in 0.05-second steps.",
+          "helpAlign2": "Select Align here to set the sync point. Play from 2s before starts just before that moment. The button shows a shorter interval if needed.",
+          "helpAlign3": "The shared timeline covers the overlap. Both stop when either video ends. View the rest in Align. Match starts clears the sync point and loop.",
+          "helpLoop": "Use Set start and Set end to mark at least 0.3 seconds, then turn on Repeat. Seeking outside the range turns it off.",
+          "keys": "Keyboard",
+          "helpKeys": "Space plays or pauses both. Left and Right move one second. Esc closes a menu, cancels alignment or exits full screen. Focused controls keep their usual keys.",
+          "helpPrivacyTitle": "Privacy and storage",
+          "helpPrivacyBody": "Videos and filenames stay on this device. Original files are unchanged. Only the language preference is saved. Reloading clears the session. Replacing or removing a video clears the sync point and loop.",
+          "helpNotesTitle": "Formats and playback limits",
+          "helpFormats": "Choose seekable local videos with a known duration, such as MP4, MOV or WebM. Support depends on your browser and the codecs in each file.",
+          "helpPrecision": "Frame-perfect synchronization is not guaranteed. Align again at a different event if recording speeds or edits differ.",
+          "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Leaving the tab pauses playback."
+        }
+      };
+
+      const storageKeys = {
+        language: `${APP_CONFIG.slug}:language`
+      };
+      const $ = selector => document.querySelector(selector);
+      const storedLanguage = readStorage(storageKeys.language);
+      let language = ['ja','en'].includes(storedLanguage) ? storedLanguage : detectLanguage();
+
+      // Reusable Promise-based confirmation API. Canonical source: components/confirm-dialog.html.
+      const AppConfirm = (() => {
+        const dialog = $('#appConfirmDialog');
+        const title = $('#appConfirmTitle');
+        const message = $('#appConfirmMessage');
+        const closeButton = $('#appConfirmClose');
+        const cancelButton = $('#appConfirmCancel');
+        const okButton = $('#appConfirmOk');
+        let resolver = null;
+        let restoreFocus = null;
+
+        function finish(result) {
+          if (!dialog.open) return;
+          const currentResolver = resolver;
+          resolver = null;
+          dialog.close();
+          if (restoreFocus instanceof HTMLElement && restoreFocus.isConnected) restoreFocus.focus({ preventScroll: true });
+          restoreFocus = null;
+          if (currentResolver) currentResolver(result);
+        }
+
+        function ask({ title: heading, message: body, confirmLabel, cancelLabel, tone = 'default' } = {}) {
+          if (dialog.open) finish(false);
+          title.textContent = heading || translate('confirmTitle');
+          message.textContent = body || '';
+          cancelButton.textContent = cancelLabel || translate('cancel');
+          okButton.textContent = confirmLabel || translate('confirmAction');
+          okButton.classList.toggle('danger', tone === 'danger');
+          okButton.classList.toggle('primary', tone !== 'danger');
+          restoreFocus = document.activeElement;
+          return new Promise(resolve => {
+            resolver = resolve;
+            dialog.showModal();
+            requestAnimationFrame(() => cancelButton.focus({ preventScroll: true }));
+          });
+        }
+
+        closeButton.addEventListener('click', () => finish(false));
+        cancelButton.addEventListener('click', () => finish(false));
+        okButton.addEventListener('click', () => finish(true));
+        dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+        dialog.addEventListener('click', event => {
+          const rect = dialog.getBoundingClientRect();
+          const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+          if (outside) finish(false);
+        });
+
+        return Object.freeze({ ask });
+      })();
+      window.AppConfirm = AppConfirm;
+
+      function readStorage(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); return true; } catch { return false; }
+      }
+      function detectLanguage() {
+        if (APP_CONFIG.defaultLanguage === 'ja' || APP_CONFIG.defaultLanguage === 'en') return APP_CONFIG.defaultLanguage;
+        return (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+      }
+      function translate(key) { return translations[language]?.[key] ?? translations.en[key] ?? key; }
+
+      // Reusable toast / Undo API. Canonical source: components/toast.html.
+      const AppToast = (() => {
+        const root = $('#appToast');
+        const message = $('#appToastMessage');
+        const action = $('#appToastAction');
+        let timer = 0;
+        let actionHandler = null;
+        function dismiss() {
+          clearTimeout(timer);
+          timer = 0;
+          root.classList.remove('show');
+          action.hidden = true;
+          action.textContent = '';
+          actionHandler = null;
+        }
+        function show({ message: text = '', actionLabel = '', onAction = null, duration = 3200, tone = 'default' } = {}) {
+          clearTimeout(timer);
+          message.textContent = String(text);
+          root.dataset.tone = tone;
+          actionHandler = typeof onAction === 'function' ? onAction : null;
+          action.textContent = actionLabel || '';
+          action.hidden = !actionHandler || !actionLabel;
+          root.classList.add('show');
+          if (duration > 0) timer = window.setTimeout(dismiss, duration);
+          return Object.freeze({ dismiss });
+        }
+        action.addEventListener('click', () => {
+          const handler = actionHandler;
+          dismiss();
+          if (handler) handler();
+        });
+        return Object.freeze({ show, dismiss });
+      })();
+      window.AppToast = AppToast;
+      function showToast(message, options = {}) { AppToast.show({ message, ...options }); }
+      function applyLanguage() {
+        document.documentElement.lang = language;
+        document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = translate(element.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-title]').forEach(element => { element.title = translate(element.dataset.i18nTitle); });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(element => { element.setAttribute('aria-label', translate(element.dataset.i18nAriaLabel)); });
+        $('#languageButton').textContent = language === 'ja' ? 'EN' : 'JA';
+        $('#languageButton').setAttribute('aria-label', language === 'ja' ? '英語に切り替え' : 'Switch to Japanese');
+        $('#languageButton').title = $('#languageButton').getAttribute('aria-label');
+        document.title = language === 'ja' ? APP_CONFIG.nameJa : APP_CONFIG.name;
+        $('#brandName').textContent = document.title;
+        $('#description').textContent = language === 'ja' ? APP_CONFIG.descriptionJa : APP_CONFIG.description;
+        document.dispatchEvent(new CustomEvent('app:languagechange', { detail: language }));
+      }
+
+      $('#languageButton').addEventListener('click', () => {
+        language = language === 'ja' ? 'en' : 'ja';
+        writeStorage(storageKeys.language, language);
+        applyLanguage();
+      });
+      const helpDialog = $('#helpDialog');
+      $('#helpButton').addEventListener('click', () => {
+        helpDialog.querySelectorAll('.help-build-info[open], .help-build-info details[open]').forEach(item => { item.open = false; });
+        helpDialog.showModal();
+        helpDialog.querySelector('.dialog-body').scrollTop = 0;
+      });
+      $('#closeHelpButton').addEventListener('click', () => helpDialog.close());
+      helpDialog.addEventListener('click', event => {
+        // Keyboard clicks on a summary can have (0, 0) coordinates.
+        if (event.target !== helpDialog) return;
+        const rect = helpDialog.getBoundingClientRect();
+        const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+        if (outside) helpDialog.close();
+      });
+      const licenseName = BUILD_MANIFEST.licenseText.split(/\r?\n/, 1)[0];
+      $('#footerVersion').textContent = `v${APP_CONFIG.version}`;
+      $('#footerLicense').textContent = licenseName;
+      if (BUILD_MANIFEST.repositoryUrl) {
+        $('#footerRepo').href = BUILD_MANIFEST.repositoryUrl;
+        $('#footerRepo').hidden = false;
+      }
+      $('#buildVersion').textContent = APP_CONFIG.version;
+      $('#appLicense').textContent = licenseName;
+      $('#appLicenseText').textContent = BUILD_MANIFEST.licenseText;
+      // The builder emits ISO 8601 UTC with seven fractional digits; avoid locale-dependent parsing.
+      $('#builtAt').textContent = BUILD_MANIFEST.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
+      if (BUILD_MANIFEST.dependencies.length) {
+        const packages = BUILD_MANIFEST.dependencies.map(dep => [dep.package, dep.version, dep.license].filter(Boolean).join(' '));
+        $('#thirdPartyText').textContent = [packages.join('\n'), BUILD_MANIFEST.thirdPartyNotices].filter(Boolean).join('\n\n');
+        $('#thirdParty').hidden = false;
+      }
+      // Shared popover behavior from components/popover-menu.html.
+      (() => {
+        let openTrigger = null;
+
+        function panelFor(trigger) {
+          const id = trigger?.getAttribute('aria-controls');
+          return id ? document.getElementById(id) : null;
+        }
+
+        function close(trigger = openTrigger, { restoreFocus = false } = {}) {
+          if (!trigger) return;
+          const panel = panelFor(trigger);
+          trigger.setAttribute('aria-expanded', 'false');
+          if (panel) {
+            panel.hidden = true;
+            panel.style.removeProperty('--popover-shift-x');
+          }
+          if (openTrigger === trigger) openTrigger = null;
+          if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+        }
+
+        function fitToViewport(panel) {
+          panel.style.removeProperty('--popover-shift-x');
+          const margin = 12;
+          const rect = panel.getBoundingClientRect();
+          let shift = 0;
+          if (rect.left < margin) shift += margin - rect.left;
+          if (rect.right + shift > innerWidth - margin) shift -= (rect.right + shift) - (innerWidth - margin);
+          if (shift) panel.style.setProperty('--popover-shift-x', `${Math.round(shift)}px`);
+        }
+
+        function open(trigger) {
+          const panel = panelFor(trigger);
+          if (!panel) return;
+          if (openTrigger && openTrigger !== trigger) close(openTrigger);
+          openTrigger = trigger;
+          trigger.setAttribute('aria-expanded', 'true');
+          panel.hidden = false;
+          requestAnimationFrame(() => fitToViewport(panel));
+        }
+
+        function toggle(trigger) {
+          if (trigger.getAttribute('aria-expanded') === 'true') close(trigger);
+          else open(trigger);
+        }
+
+        document.addEventListener('click', event => {
+          const trigger = event.target.closest('[data-popover-trigger]');
+          if (trigger) { toggle(trigger); return; }
+          if (openTrigger && !event.target.closest('[data-popover-panel]')) close(openTrigger);
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && openTrigger) { event.preventDefault(); close(openTrigger, { restoreFocus: true }); }
+        });
+        addEventListener('resize', () => { if (openTrigger) close(openTrigger); });
+
+        window.AppPopoverMenu = Object.freeze({ open, close, toggle, closeAll: () => close(openTrigger) });
+      })();
+
+      // APP:SCRIPT:BEGIN
+      const player = $('#player');
+      const pair = $('#pair');
+      const seek = $('#seek');
+      const speed = $('#speed');
+      const toast = $('#appToast');
+      const play = $('#play');
+      const ids = ['A', 'B'];
+      const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+      const txt = (key, fields = {}) => translate(key).replace(/\{(\w+)\}/g, (_, name) => fields[name]);
+      const put = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+      const announce = text => put($('#announcement'), text);
+      const seconds = n => String(Number(n.toFixed(3)));
+      const emptyLoop = () => ({ start: null, end: null, enabled: false });
+
+      function stamp(time) {
+        const total = Math.round(Math.max(0, time) * 100);
+        const two = n => String(n).padStart(2, '0');
+        const hours = Math.floor(total / 360000);
+        return (hours ? hours + ':' : '') + two(Math.floor(total / 6000) % 60) + ':' +
+          two(Math.floor(total / 100) % 60) + '.' + two(total % 100);
+      }
+      function relativeTime(t) {
+        if (Math.abs(t) < .005) return translate('cue');
+        return txt(t < 0 ? 'before' : 'after', { seconds: Math.abs(t).toFixed(2) });
+      }
+      function icon(element, name) {
+        const ns = 'http://www.w3.org/2000/svg';
+        let use = element.querySelector(':scope > svg.icon use');
+        if (!use) {
+          const svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('class', 'icon');
+          svg.setAttribute('aria-hidden', 'true');
+          use = document.createElementNS(ns, 'use');
+          svg.append(use);
+          element.prepend(svg);
+        }
+        use.setAttribute('href', '#ic-' + name);
+      }
+      function label(control, value) {
+        control.title = value;
+        control.setAttribute('aria-label', value);
+      }
+
+      // Each slot owns its element, listeners and URL. Never reuse a media element
+      // across files: queued events on the old element cannot affect its replacement.
+      const slots = ids.map((id, index) => {
+        const el = $('#slotTemplate').content.firstElementChild.cloneNode(true);
+        el.dataset.slot = id;
+        pair.append(el);
+        const find = selector => el.querySelector(selector);
+        const menu = find('[data-popover-trigger]');
+        menu.setAttribute('aria-controls', 'slotOptions' + id);
+        find('[data-popover-panel]').id = 'slotOptions' + id;
+        put(find('.slot-id'), id);
+        return {
+          id, index, el, menu, find, stage: find('.media-stage'), picker: find('.slot-picker'),
+          fileName: find('.file-name'), clock: find('.source-time'), bar: find('.seek'),
+          speaker: find('.audible'), solo: find('[data-solo]'), steps: el.querySelectorAll('[data-step]'),
+          phase: 'empty', generation: 0, video: null, url: null, name: '', error: '', timeout: 0,
+          listeners: null, frameId: null, lastFrame: null, seekTimer: null, duration: 0, aspect: 16 / 9
+        };
+      });
+      document.querySelectorAll('[data-icon]').forEach(el => icon(el, el.dataset.icon));
+      // Keep the toast in the fullscreen subtree, without moving either video.
+      player.append(toast);
+
+      const state = {
+        anchors: [0, 0], aligned: false, time: 0, loop: emptyLoop(), loopOpen: false,
+        editing: null, ended: false, audio: 'A', speed: 1, layout: 'auto', reversed: false,
+        notice: null, dragging: null, expanded: false
+      };
+      const ready = slot => slot.phase === 'ready';
+      const paired = () => slots.every(ready);
+      const left = () => -Math.min(...state.anchors);
+      const right = () => Math.min(...slots.map((s, i) => s.duration - state.anchors[i]));
+      const bound = t => clamp(t, left(), right());
+      const master = () => state.audio === 'B' ? 1 : 0;
+      const localTime = slot => slot.video.currentTime - state.anchors[slot.index];
+      const position = () => bound(localTime(slots[master()]));
+      const validLoop = () => state.loop.start !== null && state.loop.end !== null &&
+        state.loop.end - state.loop.start >= .3 - 1e-7;
+      const inLoop = t => t >= state.loop.start && t < state.loop.end;
+      let current = null;
+      let sequence = 0;
+      let pendingUndo = null;
+
+      function notify(key, slot = '', retry = false) {
+        state.notice = key ? { key, slot, retry } : null;
+        paintNotice();
+      }
+      function paintNotice() {
+        const n = state.notice;
+        const single = !paired() && slots.some(ready) && slots.some(s => s.phase === 'empty');
+        const key = n?.key || (single ? 'firstReady' : '');
+        const notice = $('#notice');
+        notice.hidden = !key;
+        notice.classList.toggle('error', !!n && !['waiting', 'syncing'].includes(key));
+        put($('#noticeText'), key ? txt(key, { slot: n?.slot }) : '');
+        $('#retryMuted').hidden = !n?.retry;
+      }
+
+      function updateAudio() {
+        const solo = current?.solo;
+        const selected = state.audio === 'mute' ? -1 :
+          (solo != null ? solo : state.editing ? -1 : paired() ? master() : slots.findIndex(ready));
+        // Mute the old side first, also when switching from B back to A.
+        for (const s of slots) {
+          if (s.video && s.index !== selected) s.video.muted = true;
+          s.speaker.hidden = !(ready(s) && s.index === selected);
+        }
+        if (slots[selected]?.video) slots[selected].video.muted = false;
+      }
+
+      function setSeek(slider, value, readable) {
+        const min = Number(slider.min), max = Number(slider.max);
+        const progress = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
+        if (Math.abs(slider.valueAsNumber - value) >= .0005) slider.value = value;
+        slider.style.setProperty('--progress', (progress * 100).toFixed(4) + '%');
+        slider.setAttribute('aria-valuetext', readable);
+      }
+
+      function paintTimes() {
+        for (const s of slots) {
+          if (!ready(s)) continue;
+          const now = s.video.currentTime;
+          const time = stamp(now);
+          put(s.clock, time);
+          s.clock.title = txt('originalTime', { slot: s.id, now: time, duration: stamp(s.duration) });
+          if (state.editing || !paired()) {
+            setSeek(s.bar, now, time);
+            s.steps[0].disabled = now <= 0;
+            s.steps[1].disabled = now >= s.duration;
+          }
+        }
+        if (!paired() || state.editing) return;
+        const progress = stamp(state.time - left());
+        const delta = state.aligned ? relativeTime(state.time) : '';
+        put($('#elapsed'), progress);
+        put($('#relative span'), delta);
+        setSeek(seek, state.time, delta ? progress + ', ' + delta : progress);
+      }
+
+      function paintAdjustment() {
+        if (!state.editing) return;
+        const ended = slots.some(s => s.video.currentTime >= s.duration);
+        $('#align').disabled = !!current || ended || slots.some(s => s.video.seeking || s.video.readyState < 2);
+        put($('#adjustHint'), translate(current ? 'adjustPause' : ended ? 'adjustEnd' : 'adjustHint'));
+        $('#adjustHint').classList.toggle('error', ended);
+      }
+
+      function paintLoop() {
+        const { start, end, enabled } = state.loop;
+        const both = start !== null && end !== null;
+        const valid = validLoop();
+        $('#loopOptions').setAttribute('aria-expanded', String(state.loopOpen));
+        $('#loopPanel').hidden = !state.loopOpen;
+        $('#activeLoop').hidden = !enabled;
+        put($('#activeLoop'), translate('on'));
+        put($('#loopIn .time'), start === null ? '—' : stamp(start - left()));
+        put($('#loopOut .time'), end === null ? '—' : stamp(end - left()));
+        $('#clearLoop').disabled = start === null && end === null;
+        $('#loopEnabled').disabled = !valid;
+        $('#loopEnabled').checked = enabled;
+        const hint = both ? (!valid ? 'loopInvalid' : enabled ? 'loopLength' : 'loopReady') :
+          start !== null ? 'needEnd' : end !== null ? 'needStart' : 'loopHint';
+        put($('#loopHint'), txt(hint, { seconds: seconds(end - start) }));
+        $('#loopHint').classList.toggle('error', both && !valid);
+        const band = $('#loopBand');
+        band.hidden = !valid;
+        if (valid) {
+          band.style.left = 100 * (start - left()) / (right() - left()) + '%';
+          band.style.width = 100 * (end - start) / (right() - left()) + '%';
+          band.classList.toggle('active', enabled);
+        }
+      }
+
+      function paintActions() {
+        const active = current?.solo === null;
+        icon(play, active ? 'pause' : 'play');
+        put(play.querySelector('span'), translate(active ? 'pause' : state.ended ? 'again' : 'play'));
+        for (const s of slots) {
+          const playing = current?.solo === s.index;
+          icon(s.solo, playing ? 'pause' : 'play');
+          label(s.solo, txt(playing ? 'soloPause' : 'soloPlay', { slot: s.id }));
+        }
+        paintAdjustment();
+        updateAudio();
+      }
+      function render() {
+        const both = paired();
+        const any = slots.some(ready);
+        const draft = !!state.editing;
+        player.classList.toggle('has-pair', both);
+        $('#pairPicker').hidden = any || state.expanded;
+        $('#viewOptions').hidden = !both && !state.expanded;
+        $('#swap').disabled = !both;
+        $('#transport').hidden = draft || !any;
+        $('.timeline').hidden = $('.play-settings').hidden = $('.other-controls').hidden = !both;
+        play.disabled = $('#adjust').disabled = $('#loopOptions').disabled = !both;
+        $('#adjustPanel').hidden = !draft;
+        for (const s of slots) {
+          const data = { slot: s.id };
+          const name = s.name || txt('slotName', data);
+          s.el.dataset.state = s.phase;
+          s.el.setAttribute('aria-label', txt('slotName', data));
+          s.el.style.order = state.reversed ? 1 - s.index : s.index;
+          s.el.setAttribute('aria-busy', String(s.phase === 'loading'));
+          put(s.fileName, name);
+          s.fileName.title = name;
+          s.clock.hidden = !ready(s);
+          s.find('.app-popover').hidden = s.phase === 'empty';
+          label(s.menu, txt('actions', data) + ' · ' + name);
+          s.speaker.setAttribute('role', 'img');
+          label(s.speaker, txt('audible', data));
+          s.picker.hidden = ready(s);
+          put(s.find('.slot-feedback'), s.error ? txt(s.error, data) : s.phase === 'loading' ? txt('loading', data) : '');
+          put(s.find('.slot-picker [data-pick]'), txt('chooseOne', data));
+          for (const el of s.el.querySelectorAll('[data-fallback]')) label(el, txt('chooseFrom', data));
+          s.find('.solo').hidden = !ready(s) || (both && !draft);
+          label(s.bar, txt('position', data));
+          s.bar.max = s.duration || 1;
+          label(s.steps[0], txt('nudgeBack', data));
+          label(s.steps[1], txt('nudgeNext', data));
+        }
+        if (both) {
+          const span = right() - left();
+          seek.min = left();
+          seek.max = right();
+          put($('#total'), stamp(span));
+          $('#relative').hidden = $('#syncPin').hidden = $('#backToCue').hidden = !state.aligned;
+          $('#syncPin').style.left = -left() / span * 100 + '%';
+          const before = Math.min(2, -left());
+          $('#preroll').hidden = !state.aligned || before < .001;
+          put($('#preroll span'), txt('preroll', { seconds: seconds(before) }));
+        }
+        for (const input of player.querySelectorAll('input[type="radio"]')) {
+          input.checked = state[input.name] === input.value;
+        }
+        speed.value = String(state.speed);
+        paintNotice();
+        paintLoop();
+        paintActions();
+        paintTimes();
+        paintFullscreen();
+        scheduleLayout();
+      }
+
+      // Measure OUTSIDE the media boxes. The comparison is the smaller visible
+      // video area for each candidate, excluding object-fit letterboxing.
+      let layoutFrame = 0;
+      function scheduleLayout() {
+        if (layoutFrame) return;
+        layoutFrame = requestAnimationFrame(() => {
+          layoutFrame = 0;
+          const both = paired();
+          const width = pair.clientWidth;
+          const gap = parseFloat(getComputedStyle(pair).columnGap);
+          const height = window.innerHeight;
+          const chrome = state.expanded ? 0 :
+            $('.app-header').offsetHeight + $('.page-intro').offsetHeight + (innerWidth <= 680 ? 24 : 50);
+          const pad = getComputedStyle(player);
+          const available = height - chrome - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) -
+            $('#viewOptions').offsetHeight - $('#transport').offsetHeight - $('#adjustPanel').offsetHeight -
+            $('#notice').offsetHeight - (state.editing ? 24 : 14);
+          const overhead = Math.max(...slots.map(s => s.find('.slot-head').offsetHeight + 5 + s.find('.solo').offsetHeight));
+          const minimum = height < 500 ? 108 : 126;
+          const ratios = slots.map(s => s.aspect);
+          const measure = row => {
+            const w = row ? (width - gap) / 2 : width;
+            // If even one row needs scrolling, compare both options within the
+            // height of that row. Clamping both candidates would give a false tie.
+            const space = Math.max(available, minimum + overhead);
+            const h = Math.max(0, (row ? space : (space - gap) / 2) - overhead);
+            const area = Math.min(...ratios.map(r => Math.min(w, h * r) ** 2 / r));
+            return { area, height: Math.min(h, Math.max(...ratios.map(r => w / r))) };
+          };
+          const row = measure(true), column = measure(false);
+          let placement = state.layout;
+          if (!both) placement = width >= 600 ? 'row' : 'column';
+          else if (placement === 'auto') {
+            placement = row.area === column.area ? (width > height ? 'row' : 'column') :
+              row.area > column.area ? 'row' : 'column';
+          }
+          pair.dataset.placement = placement;
+          const h = both ? (placement === 'row' ? row : column).height :
+            Math.min(width >= 600 ? 320 : 240, width * 9 / 16);
+          player.style.setProperty('--frame-height', Math.max(minimum, Math.round(h)) + 'px');
+        });
+      }
+
+      const full = $('#fullscreen');
+      let expanding = false;
+      function paintFullscreen() {
+        const name = translate(state.expanded ? 'exit' : 'full');
+        put(full.querySelector('span'), name);
+        label(full, name);
+        full.setAttribute('aria-pressed', String(state.expanded));
+        icon(full, state.expanded ? 'collapse' : 'full');
+      }
+      function setExpanded(active) {
+        state.expanded = active;
+        player.classList.toggle('expanded', active);
+        // Keep the same two video elements attached, even for iPhone's in-page fallback.
+        for (const node of document.querySelectorAll('.app-header, .page-intro, footer')) node.inert = active;
+        render();
+        if (full.isConnected && !full.closest('[hidden]')) full.focus({ preventScroll: true });
+      }
+      async function toggleFullscreen() {
+        if (expanding) return;
+        expanding = true;
+        try {
+          if (document.fullscreenElement === player) {
+            try { await document.exitFullscreen(); }
+            catch { setExpanded(document.fullscreenElement === player); }
+          } else if (state.expanded) {
+            setExpanded(false);
+          } else {
+            if (player.requestFullscreen && document.fullscreenEnabled) {
+              try {
+                await player.requestFullscreen();
+                return;
+              } catch { /* The browser may only allow a single video fullscreen. */ }
+            }
+            setExpanded(true);
+          }
+        } finally { expanding = false; }
+      }
+      full.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => setExpanded(document.fullscreenElement === player));
+      window.addEventListener('resize', scheduleLayout);
+      if (typeof ResizeObserver === 'function') {
+        const observer = new ResizeObserver(scheduleLayout);
+        for (const el of document.querySelectorAll('.main, .view-options, .solo, #transport, #adjustPanel, #notice')) observer.observe(el);
+      }
+
+      function release(s) {
+        ++s.generation;
+        clearTimeout(s.timeout);
+        clearTimeout(s.seekTimer);
+        s.seekTimer = null;
+        s.listeners?.abort();
+        if (s.video) {
+          s.video.pause();
+          s.video.removeAttribute('src');
+          s.video.load();
+          s.video.remove();
+        }
+        if (s.url) URL.revokeObjectURL(s.url);
+        Object.assign(s, { video: null, url: null, name: '', duration: 0, aspect: 16 / 9,
+          phase: 'empty', error: '', listeners: null, lastFrame: null, frameId: null });
+      }
+
+      function resetPair() {
+        stop(false);
+        discardUndo();
+        Object.assign(state, { anchors: [0, 0], aligned: false, ended: false, time: 0, editing: null,
+          notice: null, loop: emptyLoop(), loopOpen: false, dragging: null });
+      }
+
+      function loadSlot(s, file) {
+        release(s);
+        if (!file) return;
+        const generation = s.generation;
+        const valid = () => s.generation === generation;
+        const video = document.createElement('video');
+        s.phase = 'loading';
+        s.name = file.name;
+        s.video = video;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.muted = true;
+        video.disableRemotePlayback = true;
+        video.disablePictureInPicture = true;
+        video.setAttribute('aria-label', s.id + ' · ' + file.name);
+        const listeners = s.listeners = new AbortController();
+        const on = (event, fn) => video.addEventListener(event, () => {
+          if (valid()) fn();
+        }, { signal: listeners.signal });
+        function fail(key) {
+          if (!valid()) return;
+          if (s.phase === 'ready') resetPair();
+          release(s);
+          s.name = file.name;
+          s.phase = 'error';
+          s.error = key;
+          render();
+        }
+        if (!file.size) return fail('invalid');
+        s.stage.append(video);
+        on('error', () => fail('invalid'));
+        on('loadedmetadata', () => {
+          if (!video.videoWidth || !video.videoHeight) return fail('invalid');
+          if (!Number.isFinite(video.duration) || video.duration <= 0) return fail('invalidLength');
+          clearTimeout(s.timeout);
+          const firstLoad = !ready(s);
+          s.duration = video.duration;
+          s.aspect = video.videoWidth / video.videoHeight;
+          s.phase = 'ready';
+          setRate(state.speed);
+          if (firstLoad && paired()) {
+            stop(false);
+            setPairTime(0);
+            announce(translate('ready'));
+          }
+          render();
+        });
+        on('resize', () => {
+          if (video.videoWidth && video.videoHeight) {
+            s.aspect = video.videoWidth / video.videoHeight;
+            scheduleLayout();
+          }
+        });
+        on('durationchange', () => {
+          if (!ready(s) || !Number.isFinite(video.duration) || video.duration <= 0 || s.duration === video.duration) return;
+          s.duration = video.duration;
+          if (paired() && state.anchors[s.index] >= s.duration) {
+            resetPair();
+            setPairTime(0);
+          } else if (paired() && state.loop.end > right()) {
+            state.loop = emptyLoop();
+          }
+          render();
+        });
+        for (const event of ['seeked', 'loadeddata', 'canplay']) on(event, () => {
+          if (!ready(s)) return;
+          paintAdjustment();
+          paintTimes();
+        });
+        on('waiting', () => {
+          if (current?.solo === null && current.phase === 'playing' && !video.seeking &&
+              !video.ended && video.readyState < 3 && video.currentTime < s.duration - .02) {
+            holdPair(s);
+          }
+        });
+        on('ended', () => {
+          if (video.ended && current?.phase === 'playing' && current.targets.includes(s)) finishRun(s);
+        });
+        s.timeout = setTimeout(() => fail('loadTimeout'), 20000);
+        try {
+          s.url = URL.createObjectURL(file);
+          video.src = s.url;
+        } catch { fail('invalid'); }
+      }
+
+      function selectFiles(files, index = null) {
+        if (!files.length) return;
+        if (files.length > (index === null ? 2 : 1)) {
+          notify(index === null ? 'onlyTwo' : 'onlyOne');
+          return;
+        }
+        resetPair();
+        if (index === null && files.length === 1) {
+          index = ready(slots[0]) && !ready(slots[1]) ? 1 : 0;
+        }
+        files.forEach((file, i) => loadSlot(slots[index ?? i], file));
+        render();
+      }
+
+      // Adapt the shared picker: a batch drop targets the page, a slot drop
+      // always requires a single file, and cancellation leaves playback alone.
+      function bindInput(input, index, ...buttons) {
+        for (const button of buttons) button.addEventListener('click', () => {
+          window.AppPopoverMenu.closeAll();
+          input.click();
+        });
+        input.addEventListener('change', () => {
+          const files = Array.from(input.files || []);
+          input.value = '';
+          selectFiles(files, index);
+        });
+      }
+      bindInput($('#videoInput'), null, $('#pickVideos'));
+      bindInput($('#fileInput'), null, $('#pickFiles'));
+      for (const s of slots) {
+        bindInput(s.find('[data-media]'), s.index, ...s.el.querySelectorAll('[data-pick]'));
+        bindInput(s.find('[data-unrestricted]'), s.index, ...s.el.querySelectorAll('[data-fallback]'));
+        s.find('[data-remove]').addEventListener('click', () => {
+          window.AppPopoverMenu.closeAll();
+          resetPair();
+          release(s);
+          render();
+          s.find('.slot-picker [data-pick]').focus();
+        });
+      }
+      function clearDrag() {
+        document.querySelector('[data-dragging]')?.removeAttribute('data-dragging');
+      }
+      document.addEventListener('dragover', event => {
+        if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        const target = event.target.closest('[data-drop]') || ($('#pairPicker').hidden ? player : $('#pairPicker'));
+        if (!target.hasAttribute('data-dragging')) {
+          clearDrag();
+          target.setAttribute('data-dragging', '');
+        }
+      });
+      document.addEventListener('dragleave', event => { if (!event.relatedTarget) clearDrag(); });
+      document.addEventListener('drop', event => {
+        clearDrag();
+        event.preventDefault();
+        if (document.querySelector('dialog[open]')) return;
+        const target = event.target.closest('.slot');
+        selectFiles(Array.from(event.dataTransfer.files || []), target ? ids.indexOf(target.dataset.slot) : null);
+      });
+
+      // All common operations work on the intersection of the two timelines.
+      // t = 0 is the user's sync point; negative times are valid.
+      function move(s, value) {
+        const target = clamp(value, 0, s.duration);
+        const video = s.video;
+        if (Math.abs(video.currentTime - target) <= .0001) return;
+        const fromEnd = video.ended || video.currentTime >= s.duration || s.seekTimer !== null;
+        video.currentTime = target;
+        if (!fromEnd) return;
+        // Some decoders stay in "seeking" after reaching the end of a file.
+        // Reload only the affected local URL, keeping the latest requested time
+        // and the current play/pause intent. Normal seeks never reload the file.
+        clearTimeout(s.seekTimer);
+        s.seekTimer = setTimeout(() => {
+          s.seekTimer = null;
+          if (s.video !== video || !video.paused || !video.seeking) return;
+          video.load();
+          video.currentTime = target;
+        }, 500);
+      }
+      function setPairTime(t) {
+        state.time = bound(t);
+        state.ended = state.time >= right() - .0001;
+        slots.forEach(s => move(s, state.anchors[s.index] + state.time));
+      }
+      function trackFrames(job, s) {
+        const video = s.video;
+        if (typeof video.requestVideoFrameCallback !== 'function') return;
+        const frame = (now, info) => {
+          if (current !== job || s.video !== video) return;
+          s.lastFrame = { time: info.mediaTime, at: now };
+          s.frameId = video.requestVideoFrameCallback(frame);
+        };
+        s.frameId = video.requestVideoFrameCallback(frame);
+      }
+      function stop(capture = true) {
+        const previous = current;
+        if (!previous) return;
+        current = null;
+        ++sequence;
+        cancelAnimationFrame(previous.frame);
+        for (const s of previous.targets) {
+          if (s.frameId != null) s.video.cancelVideoFrameCallback(s.frameId);
+          s.frameId = s.lastFrame = null;
+          s.video.pause();
+        }
+        if (capture && previous.solo === null && previous.phase === 'playing') {
+          state.time = position();
+          state.ended = state.time >= right() - .0001;
+          // Preserve the reference frame and remove residual drift while paused.
+          for (const s of slots) {
+            if (Math.abs(localTime(s) - state.time) > .015) move(s, state.anchors[s.index] + state.time);
+          }
+        } else if (capture && previous.solo === null && previous.phase === 'starting') {
+          setPairTime(state.time);
+        }
+        if (['waiting', 'syncing'].includes(state.notice?.key)) notify(null);
+        paintActions();
+        paintTimes();
+      }
+
+      function failRun(key, slot) {
+        const solo = current?.solo;
+        stop(false);
+        if (paired() && !state.editing) setPairTime(state.time);
+        paintTimes();
+        notify(key, slot?.id, key === 'playFailed' && solo === null && state.audio !== 'mute');
+      }
+      function finishRun(s) {
+        const solo = current.solo;
+        stop(false);
+        if (solo === null) {
+          if (state.loop.enabled) return playPair(state.loop.start);
+          setPairTime(right());
+        }
+        paintTimes();
+        paintActions();
+        announce(txt('ended', { slot: s.id }));
+      }
+
+      // Do not await the first play() before starting the second. If one side
+      // rejects, both stop, including a play() that resolves after cancellation.
+      function startMedia(job) {
+        job.phase = 'starting';
+        job.since = performance.now();
+        const token = job.id;
+        const starts = job.targets.map(async s => {
+          const video = s.video;
+          try {
+            await video.play();
+            if (token !== sequence && !current?.targets.some(other => other.video === video)) video.pause();
+          } catch {
+            if (token === sequence) failRun('playFailed', s);
+          }
+        });
+        Promise.all(starts).then(() => {
+          if (current !== job || job.id !== sequence) return;
+          job.phase = 'playing';
+          job.since = performance.now();
+          job.driftSince = null;
+          notify(null);
+        });
+      }
+      function holdPair(s) {
+        // Keep the last shared position while a decoder catches up. Any later
+        // stop or source replacement invalidates this pending resume.
+        const now = performance.now();
+        const retries = current.corrections.filter(time => now - time < 5000);
+        if (retries.length >= 3) return failRun('stalled');
+        retries.push(now);
+        const last = bound(Math.min(...slots.map(localTime)));
+        stop(false);
+        setPairTime(last);
+        beginRun(null, retries, 'waiting', s);
+      }
+      function resync(job, now) {
+        const recent = job.corrections.filter(time => now - time < 5000);
+        if (recent.length >= 3) return failRun('syncFailed');
+        recent.push(now);
+        const reference = position();
+        stop(false);
+        setPairTime(reference);
+        beginRun(null, recent, 'syncing');
+      }
+
+      function monitor(job, now) {
+        if (current !== job) return;
+        job.frame = requestAnimationFrame(time => monitor(job, time));
+        if (job.phase !== 'playing') {
+          if (now - job.since > 12000) return failRun('stalled');
+          const pending = job.targets.find(s => s.video.seeking || s.video.readyState < (job.buffering ? 3 : 2));
+          if (job.phase === 'starting' && job.solo === null && now - job.since > 250) {
+            const lagging = job.targets.find(s => s.video.readyState < 3 || s.video.paused);
+            if (lagging && job.targets.some(s => localTime(s) - state.time > .1)) return holdPair(lagging);
+          }
+          if (job.phase === 'preparing' && !pending) {
+            startMedia(job);
+          } else if (now - job.since > 450 && !state.notice) {
+            notify('waiting', (pending || job.targets[0]).id);
+          }
+          return;
+        }
+
+        const finished = job.targets.find(s => s.video.ended);
+        if (finished) return finishRun(finished);
+        const paused = job.targets.find(s => s.video.paused);
+        if (paused) return failRun('playFailed', paused);
+        if (job.solo === null) {
+          const next = position();
+          if (state.loop.enabled && next >= state.loop.end) return playPair(state.loop.start);
+          if (next >= right()) {
+            const limiting = slots.find(s => Math.abs(s.duration - state.anchors[s.index] - right()) < .001);
+            return finishRun(limiting);
+          }
+          state.time = next;
+          // Compare elapsed times, not the source clocks. Preserve the user's offset.
+          const drift = Math.abs(localTime(slots[0]) - localTime(slots[1]));
+          const [a, b] = slots.map(s => s.lastFrame);
+          const frozen = a && b && now - Math.max(a.at, b.at) < 200 &&
+            Math.abs(a.at - b.at) > 1500 && now - job.since > 1500;
+          if (drift > .100 || frozen) {
+            job.driftSince ??= now;
+            if (now - job.driftSince >= 250) return resync(job, now);
+          } else {
+            job.driftSince = null;
+          }
+        }
+        if (now - job.lastPaint >= 30) {
+          job.lastPaint = now;
+          paintTimes();
+        }
+      }
+
+      function beginRun(solo = null, corrections = [], message = '', waitingFor = null) {
+        if (document.hidden) return;
+        const job = current = {
+          id: ++sequence, solo, corrections, targets: solo === null ? slots : [slots[solo]],
+          phase: 'preparing', buffering: !!waitingFor, since: performance.now(), frame: 0, lastPaint: 0
+        };
+        state.ended = false;
+        notify(message, waitingFor?.id);
+        paintActions();
+        for (const s of job.targets) trackFrames(job, s);
+        // Call synchronously in a user gesture for browsers with autoplay restrictions.
+        // After a seek, gate the restart on both new frames instead of running one ahead.
+        if (!job.targets.some(s => s.video.seeking || s.video.readyState < 1) && !waitingFor) startMedia(job);
+        job.frame = requestAnimationFrame(time => monitor(job, time));
+      }
+      function playPair(time = state.time) {
+        if (!paired() || state.editing) return;
+        stop(false);
+        if (state.loop.enabled && !inLoop(time)) time = state.loop.start;
+        if (time >= right() - .0001) time = left();
+        setPairTime(time);
+        beginRun();
+      }
+      function togglePair() {
+        if (!paired() || state.editing) return;
+        if (current) {
+          stop();
+          announce(translate('pause'));
+        } else {
+          state.dragging = null;
+          playPair();
+          announce(translate('play'));
+        }
+      }
+      function seekPair(time, resume = false, leaveLoop = false) {
+        stop(false);
+        if (state.loop.enabled && (leaveLoop || !inLoop(time))) {
+          state.loop.enabled = false;
+          paintLoop();
+        }
+        setPairTime(time);
+        paintTimes();
+        paintActions();
+        if (resume && !state.ended) playPair();
+      }
+      function toggleSolo(s) {
+        const wasPlaying = current?.solo === s.index;
+        stop();
+        if (wasPlaying || !ready(s) || (paired() && !state.editing)) return;
+        if (s.video.ended || s.video.currentTime >= s.duration) move(s, 0);
+        beginRun(s.index);
+      }
+      function moveSolo(s, value) {
+        stop();
+        move(s, value);
+        paintTimes();
+        paintAdjustment();
+      }
+
+      function setRate(rate) {
+        try {
+          for (const s of slots) if (s.video) s.video.playbackRate = rate;
+          state.speed = rate;
+        } catch {
+          speed.querySelector('option:checked').disabled = true;
+          state.speed = 1;
+          speed.value = '1';
+          for (const s of slots) if (s.video) s.video.playbackRate = 1;
+          notify('unsupportedRate');
+        }
+      }
+      play.addEventListener('click', togglePair);
+      $('#preroll').addEventListener('click', () => seekPair(Math.max(left(), -2), true, true));
+      $('#backToCue').addEventListener('click', () => seekPair(0, false, true));
+      $('#retryMuted').addEventListener('click', () => {
+        state.audio = 'mute';
+        render();
+        playPair();
+      });
+      speed.addEventListener('change', () => setRate(Number(speed.value)));
+      for (const radio of player.querySelectorAll('input[type="radio"]')) {
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          state[radio.name] = radio.value;
+          if (radio.name === 'audio') updateAudio();
+          else scheduleLayout();
+        });
+      }
+      $('#swap').addEventListener('click', () => {
+        state.reversed = !state.reversed;
+        render();
+      });
+      // A drag may emit dozens of input events; keep just one resume intent.
+      seek.addEventListener('input', () => {
+        state.dragging ??= { resume: !!current };
+        seekPair(seek.valueAsNumber);
+      });
+      seek.addEventListener('change', () => {
+        const resume = state.dragging?.resume;
+        state.dragging = null;
+        if (resume && !state.ended && !document.hidden) playPair();
+      });
+      seek.addEventListener('pointercancel', () => { state.dragging = null; });
+      for (const s of slots) {
+        s.solo.addEventListener('click', () => toggleSolo(s));
+        s.bar.addEventListener('input', () => moveSolo(s, s.bar.valueAsNumber));
+        for (const step of s.steps) step.addEventListener('click', () => {
+          moveSolo(s, s.video.currentTime + Number(step.dataset.step));
+        });
+      }
+
+      function snapshot() {
+        return { anchors: [...state.anchors], aligned: state.aligned, time: state.time, ended: state.ended,
+          loop: { ...state.loop }, loopOpen: state.loopOpen, audio: state.audio };
+      }
+      function discardUndo() {
+        pendingUndo = null;
+        AppToast.dismiss();
+      }
+      function restore(saved) {
+        stop(false);
+        discardUndo();
+        Object.assign(state, saved, { editing: null, notice: null });
+        setPairTime(saved.time);
+        render();
+        $('#adjust').focus({ preventScroll: true });
+      }
+      function paintUndo() {
+        const undo = pendingUndo;
+        if (!undo) return;
+        const remaining = undo.until - performance.now();
+        if (remaining <= 0) return discardUndo();
+        showToast(translate(undo.key), {
+          actionLabel: translate('undo'), duration: remaining,
+          onAction() {
+            if (pendingUndo !== undo || undo.until <= performance.now()) return;
+            restore(undo.saved);
+            announce(translate('undone'));
+          }
+        });
+      }
+      function openAdjustment() {
+        if (!paired()) return;
+        stop();
+        discardUndo();
+        state.notice = state.dragging = null;
+        state.editing = snapshot();
+        render();
+        slots[state.reversed ? 1 : 0].bar.focus({ preventScroll: true });
+      }
+      function closeAdjustment(reset) {
+        if (!state.editing) return;
+        if (!reset && $('#align').disabled) return;
+        stop(false);
+        const saved = state.editing;
+        const anchors = reset ? [0, 0] : slots.map(s => s.video.currentTime);
+        const changed = saved.aligned === reset || anchors.some((v, i) => Math.abs(v - saved.anchors[i]) > .0001);
+        state.anchors = anchors;
+        state.aligned = !reset;
+        state.editing = state.notice = null;
+        if (changed || reset) {
+          state.loop = emptyLoop();
+          state.loopOpen = false;
+        }
+        setPairTime(0);
+        render();
+        play.focus({ preventScroll: true });
+        if (changed || (reset && (saved.loop.start !== null || saved.loop.end !== null || saved.time !== 0))) {
+          pendingUndo = { key: reset ? 'resetDone' : 'aligned', saved, until: performance.now() + 5000 };
+          paintUndo();
+        }
+      }
+      $('#adjust').addEventListener('click', openAdjustment);
+      $('#align').addEventListener('click', () => closeAdjustment(false));
+      $('#cancel').addEventListener('click', () => restore(state.editing));
+      $('#reset').addEventListener('click', () => closeAdjustment(true));
+
+      $('#loopOptions').addEventListener('click', () => {
+        state.loopOpen = !state.loopOpen;
+        paintLoop();
+        scheduleLayout();
+      });
+      function markLoop(which) {
+        discardUndo();
+        state.loop[which] = current?.phase === 'playing' ? position() : state.time;
+        state.loop.enabled = false;
+        paintLoop();
+      }
+      $('#loopIn').addEventListener('click', () => markLoop('start'));
+      $('#loopOut').addEventListener('click', () => markLoop('end'));
+      $('#loopEnabled').addEventListener('change', () => {
+        discardUndo();
+        state.loop.enabled = validLoop() && $('#loopEnabled').checked;
+        if (state.loop.enabled && !inLoop(state.time)) {
+          seekPair(state.loop.start, !!current);
+        }
+        paintLoop();
+      });
+      $('#clearLoop').addEventListener('click', () => {
+        discardUndo();
+        state.loop = emptyLoop();
+        paintLoop();
+        $('#loopIn').focus({ preventScroll: true });
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+            document.querySelector('dialog[open]')) return;
+        if (event.key === 'Escape') {
+          if (state.editing) restore(state.editing);
+          else if (state.expanded) void toggleFullscreen();
+          else return;
+          event.preventDefault();
+          return;
+        }
+        if (!paired() || state.editing || event.target.closest('button, input, select, a, summary, textarea, [contenteditable]')) return;
+        if (event.key === ' ') {
+          event.preventDefault();
+          if (!event.repeat) togglePair();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          seekPair(state.time + (event.key === 'ArrowLeft' ? -1 : 1), !!current);
+        }
+      });
+      function suspend() {
+        state.dragging = null;
+        stop();
+      }
+      document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
+      window.addEventListener('pagehide', event => {
+        suspend();
+        if (!event.persisted) slots.forEach(release);
+      });
+      document.addEventListener('app:languagechange', () => {
+        render();
+        paintUndo();
+      });
+      applyLanguage();
+      // APP:SCRIPT:END
+    })();
+  </script>
+</body>
+</html>

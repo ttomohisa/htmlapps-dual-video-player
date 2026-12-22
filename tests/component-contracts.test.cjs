@@ -24,9 +24,16 @@ test('file export normalization prevents unsafe names and duplicate suffix',()=>
  assert.throws(()=>normalize('x','../bad'));
  assert.ok(new TextEncoder().encode(normalize('猫'.repeat(120))).length<=240);
 });
-test('starter Japanese and English translation dictionaries contain the same keys',{skip:require('../app.config.json').slug!=='single-html-app-starter'},()=>{
+test('Dual Video Player uses matching Japanese and English translations',()=>{
  const src=read('src/index.template.html');const start=src.indexOf('const translations = '),end=src.indexOf('const storageKeys = ',start);
  const c=vm.createContext({});vm.runInContext(src.slice(start,end)+';globalThis.translations=translations;',c);
  assert.deepEqual(Object.keys(c.translations.ja).sort(),Object.keys(c.translations.en).sort());
+ for(const [key,ja] of Object.entries(c.translations.ja)) {
+   const en=c.translations.en[key];
+   assert.ok(ja.trim() && en.trim(), 'empty translation '+key);
+   const fields=value=>(value.match(/{[a-z]+}/gi)||[]).sort();
+   assert.deepEqual(fields(ja),fields(en), 'format fields '+key);
+ }
+ for(const m of src.matchAll(/(?:translate|txt)\('([^']+)'/g))assert.ok(Object.hasOwn(c.translations.en,m[1]),'missing '+m[1]);
  for(const m of src.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g))assert.ok(Object.hasOwn(c.translations.ja,m[1]),'missing '+m[1]);
 });

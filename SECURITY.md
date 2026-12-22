@@ -18,29 +18,14 @@ Include:
 
 ## Trust model
 
-The default template is a static browser application with no backend. Its primary protections are:
+Dual Video Player is a static browser application. No backend, telemetry, library CDN or network API is required. Both HTML variants block connections with `connect-src 'none'`. The footer links to GitHub only when activated.
 
-- No ordinary runtime CDN/API connection (`connect-src 'none'`). Optional peer-to-peer WebRTC must be explicit in the product specification and must not introduce hidden signaling/STUN/TURN services.
-- Explicitly pinned and embedded third-party files.
-- Committed `dependencies.lock.json` tarball SHA-256 values verified before embedding.
-- SHA-256 records in the generated dependency manifest.
-- No analytics, telemetry, remote fonts, or silent update checks.
-- User-initiated downloads rather than automatic uploads.
+- Local files are passed to the browser's media decoder via temporary Blob URLs. The app reads media metadata, rejects empty and unplayable files, and revokes obsolete URLs. It neither uploads nor rewrites the files.
+- Filenames are displayed as plain text. Only the display language is eligible for local storage. Playback positions, sync points, marks and filenames stay in the current page.
+- Use an updated browser to process untrusted media. Large files and high-resolution video can still exhaust decoder resources. On a playback failure, use a known-good clip or a lower-resolution copy.
+- The application has no third-party runtime code. Playwright and the synthetic videos in `tests/media/` are development tools and fixtures.
 
-A generated HTML file is executable code. Distribute it through a trusted channel and verify hashes for high-trust workflows.
-
-If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as an explicit data recipient. “No server upload” does not mean “data never leaves this device.” Keep the manual signaling and `iceServers: []` boundary visible in the UI/help text, and do not silently add STUN/TURN later.
-
-## Input files
-
-Applications created from this template may parse untrusted local files. Implementations should:
-
-- Validate type, size, and structure before expensive processing.
-- Avoid unbounded allocation or recursion.
-- Handle malformed data without exposing stack traces to users.
-- Release Blob URLs, workers, canvas resources, and large buffers.
-- Make destructive transformations reversible where practical.
-- Never upload a selected file unless the product explicitly requires it and the user is clearly informed.
+A downloaded HTML file contains executable code. Obtain it from a trusted source and compare release files with their published SHA-256 hashes.
 
 ## Dependency review
 
@@ -55,4 +40,4 @@ Before adding or upgrading a package:
 - Rebuild with a clean cache.
 - Test with the network disabled.
 
-Optional OS sharing is an explicit user-initiated export. Do not automatically send files, interpret `accept` as file validation, or allow remote image URLs in the local comparison component. Release publishing is main-only after read-only validation; unexpected draft assets, mismatched notes, incorrect hashes and mismatched tags must fail closed.
+Release publishing is main-only after read-only validation. Unexpected draft assets, mismatched notes, incorrect hashes and mismatched tags must fail closed.
