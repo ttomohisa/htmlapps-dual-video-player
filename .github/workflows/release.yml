@@ -9,6 +9,7 @@ on:
       - scripts/package-release.cjs
       - scripts/publish-release.cjs
       - .github/workflows/release.yml
+      - .github/actions/test-webkit/**
   push:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - scripts/package-release.cjs
       - scripts/publish-release.cjs
       - .github/workflows/release.yml
+      - .github/actions/test-webkit/**
   workflow_dispatch:
 
 permissions:
@@ -73,9 +75,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
           if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
-          npx playwright install chromium firefox webkit
+          npx playwright install chromium firefox
           if ($LASTEXITCODE -ne 0) { throw 'Browser install failed' }
-          foreach ($engine in @('chromium','firefox','webkit')) {
+          foreach ($engine in @('chromium','firefox')) {
             $env:BK_BROWSER = $engine
             foreach ($test in @('tests/starter-layout.browser.cjs','tests/starter-behavior.browser.cjs','tests/components.browser.cjs')) {
               node $test
@@ -95,8 +97,30 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 7
-  publish:
+  webkit:
     needs: validate
+    if: needs.validate.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: standalone-release-${{ github.sha }}
+          path: release/
+      - name: Verify and stage the packaged HTML for WebKit
+        shell: bash
+        run: |
+          (cd release && sha256sum --check SHA256SUMS)
+          slug="$(jq -r '.slug' app.config.json)"
+          mkdir -p dist
+          cp "release/$slug.html" dist/index.html
+          cp "release/$slug.self-extract.html" dist/index.self-extract.html
+      - uses: ./.github/actions/test-webkit
+  publish:
+    needs: [validate, webkit]
     if: needs.validate.outputs.configured == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

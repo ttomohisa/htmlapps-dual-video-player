@@ -11,6 +11,7 @@ dependencies.json            Exact npm packages, assets, and update policy
 dependencies.lock.json       Committed tarball SHA-256 lock
 components/                   Reusable source snippets copied/adapted into apps
 src/index.template.html      Editable application source
+assets/sample/               Original basketball clips and preview for offline practice
 build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
@@ -23,6 +24,24 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 
 `dist/index.html`, `dist/index.self-extract.html`, and the repository-root readable copy are generated and must not be edited manually. The root copy is named from `app.config.json` `repository.name`, with a leading `htmlapps-` removed, and must remain byte-for-byte identical to `dist/index.html`.
 
+
+The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
+
+## Playback synchronization
+
+The shared clock follows the video selected for audio, or A when both are muted. Subtract each alignment point before comparing the two media clocks. For a sustained difference, temporarily speed up or slow down only the silent follower. For larger differences, unsupported rates or a correction that takes too long, seek that follower in place at most once a second. Restore the selected rate when the difference closes, playback stops or the user changes audio or speed. Drift never restarts the pair. Some decoders stall during an automatic rate change or seek. If the follower stops advancing both its clock and frames for over 180 ms and falls more than 100 ms behind, pause only the leader. Let the follower reach the held position and resume just the leader. This avoids sending another seek to the busy decoder.
+
+Start both videos in the user gesture. If one start is slow, pause and rewind the one that started first while leaving the pending start intact. A real buffering event or loss of both time and frame progress can still hold both at their last shared position. Missing frame callbacks alone are inconclusive, especially in Overlay. A 12-second timeout covers starts and waits without shared progress. Each run has its own identity so a pause, replacement or new run cancels any pending resume.
+
+## Comparison and local images
+
+Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Loss of the partner clears the loop and invalidates any pending capture.
+
+The overlay stacks both stages in one CSS grid cell without moving the media elements. Their common aspect ratio is the geometric mean of the two intrinsic ratios. A swap changes the stacking order and mirrors the slider direction while preserving A’s and B’s shares. Alternation temporarily overrides that mix. View transforms are separate from time alignment.
+
+`viewBox` fits the browser-oriented intrinsic size (`videoWidth` and `videoHeight`) to each CSS frame, then applies zoom and translation relative to the fitted image. CSS transforms and canvas drawing use the same center and scale. The PNG uses intrinsic pixels and the frame geometry, independent of device pixel ratio. Split views discard only common outer letterboxing. A shared overlay can use a second canvas to blend the entire upper layer, including its margins. Each output is limited to 3,840 pixels per edge and 8,294,400 total pixels.
+
+Export pauses playback, waits for both seeks to settle, and checks a capture token when encoding finishes. It enables download only for the current PNG. Closing the dialog or replacing a video releases the preview and invalidates pending encoding. A short-lived Blob URL is created on explicit save. The filename follows the normalization rules in `components/file-export.html`.
 
 ## Reusable component layer
 

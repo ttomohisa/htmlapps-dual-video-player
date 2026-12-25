@@ -1,0 +1,21 @@
+name: WebKit regression tests
+description: Exercise the built local HTML with WebKit and native video decoding on Linux
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: 24
+    - name: Install WebKit and its media dependencies
+      shell: bash
+      run: |
+        npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+        npx playwright install --with-deps webkit
+    - name: Run layout, playback and component tests on the downloaded build
+      shell: bash
+      env:
+        BK_BROWSER: webkit
+      run: |
+        node tests/starter-layout.browser.cjs
+        node tests/starter-behavior.browser.cjs
+        node tests/components.browser.cjs

@@ -121,6 +121,8 @@ function Get-MimeType([string]$Path) {
     ".jpg" { return "image/jpeg" }
     ".jpeg" { return "image/jpeg" }
     ".webp" { return "image/webp" }
+    ".mp4" { return "video/mp4" }
+    ".webm" { return "video/webm" }
     ".woff" { return "font/woff" }
     ".woff2" { return "font/woff2" }
     ".txt" { return "text/plain" }
@@ -338,6 +340,32 @@ foreach ($dependency in $dependencies) {
   }
 }
 
+# Original practice clips and their poster use the same offline asset loader.
+# Report their sizes separately from third-party packages and license notices.
+$sampleAssets = [ordered]@{}
+$sampleManifest = @()
+foreach ($key in @("bounce-A.mp4", "bounce-B.mp4", "bounce-A.webm", "bounce-B.webm", "bounce.webp")) {
+  $samplePath = Join-Path $Root "assets\sample\$key"
+  $bytes = [System.IO.File]::ReadAllBytes($samplePath)
+  if (-not $bytes.Length) { throw "Empty sample file: $key" }
+  $sampleAssets[$key] = [ordered]@{
+    mime = Get-MimeType $key
+    compression = "none"
+    originalBytes = $bytes.Length
+    storedBytes = $bytes.Length
+    base64 = [Convert]::ToBase64String($bytes)
+  }
+  $sampleManifest += [ordered]@{
+    key = $key
+    mime = $sampleAssets[$key].mime
+    bytes = $bytes.Length
+    storedBytes = $bytes.Length
+    compression = "none"
+    sha256 = Get-Sha256FileHex $samplePath
+  }
+}
+$assetBundle.dependencies["sample"] = [ordered]@{ assets = $sampleAssets }
+
 # A fork keeps the release-suppressing placeholders until its owner configures it.
 # Never send a user to a placeholder URL or back to the starter from a new app.
 $repositoryUrl = ""
@@ -371,6 +399,7 @@ $manifest = [ordered]@{
     version = [string]$appConfig.version
   }
   dependencies = $manifestDependencies
+  samples = $sampleManifest
 }
 
 Write-Step "Generating standalone HTML"
@@ -455,7 +484,8 @@ if ($selfExtractEnabled -and (Test-Path $selfExtractOutputPath)) { $selfExtractB
 $assetRawBytes = 0
 $assetStoredBytes = 0
 $sizeAssets = @()
-foreach ($dependencyEntry in $manifestDependencies) {
+$assetGroups = @($manifestDependencies) + @([ordered]@{ id = "sample"; assets = $sampleManifest })
+foreach ($dependencyEntry in $assetGroups) {
   foreach ($assetEntry in @($dependencyEntry.assets)) {
     $assetRawBytes += [long]$assetEntry.bytes
     $assetStoredBytes += [long]$assetEntry.storedBytes

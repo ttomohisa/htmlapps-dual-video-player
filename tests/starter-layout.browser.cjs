@@ -1,13 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {pathToFileURL}=require('node:url');
+const { engine, launch, variants, url, watch, fixtures, eventually, load, clocks }=require('./player-helpers.cjs');
 const config=require('../app.config.json');
 const fs=require('node:fs');
 const license=fs.readFileSync(path.resolve(__dirname,'../LICENSE'),'utf8').trim();
-const starterRepo=config.repository.owner==='OWNER' && config.repository.name==='single-html-app-template';
-const repositoryUrl=starterRepo?'https://github.com/ttomohisa/htmlapps-template':
-  'https://github.com/'+config.repository.owner+'/'+config.repository.name;
+const repositoryUrl='https://github.com/'+config.repository.owner+'/'+config.repository.name;
 
 async function checkShell(page){
   assert.equal(await page.locator('header #versionBadge, header .version-badge, #guaranteesTitle').count(),0);
@@ -49,8 +47,9 @@ async function checkHelp(page,language){
   assert.ok(await licenseText.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
   assert.ok(await page.locator('#closeHelpButton').evaluate(e=>e.getBoundingClientRect().top>=0));
   await page.keyboard.press('Escape');
-  assert.ok(!(await help.isVisible()));
-  assert.ok(await openButton.evaluate(e=>document.activeElement===e));
+  // WebKit can dispatch the native dialog's cancel/close after keyup.
+  await help.waitFor({ state: 'hidden', timeout: 2000 });
+  await eventually(() => openButton.evaluate(e => document.activeElement === e), 'restore focus after Escape', 2000);
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
   await openButton.click();
   assert.ok(!(await about.locator('#buildVersion').isVisible()));
@@ -61,114 +60,190 @@ async function checkHelp(page,language){
   assert.ok(!(await help.isVisible()));
 }
 
-// New tools must be able to replace the starter without retaining a text editor.
-async function checkReplacedWorkspace(browser){
-  const page=await browser.newPage({locale:'en-US',viewport:{width:320,height:480}});
-  const errors=[];
-  page.on('pageerror',error=>errors.push(String(error)));
+// This filename is also a CI entry point in both build and release validation.
+async function checkLayout(page, label) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const issues = await page.evaluate(() => {
+    const problems = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('horizontal overflow');
+    for (const e of document.querySelectorAll('button, .segments label, select, .seek, .time-input, .brand-name')) {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const name = e.id || e.textContent.trim() || e.className;
+      if (r.left < -1 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2) problems.push(name + ' clipped');
+      if (matchMedia('(pointer: coarse)').matches && e.matches('.comparison-tools button, .segments label') && r.width < 43.9) {
+        problems.push(name + ' width ' + r.width);
+      }
+      if (matchMedia('(pointer: coarse)').matches && !e.matches('.brand-name') && r.height < 43.9) {
+        problems.push(name + ' height ' + r.height);
+      }
+    }
+    return problems;
+  });
+  assert.deepEqual(issues, [], label);
+}
+
+// Exercise a genuine two-contact touch stream where Playwright supports it.
+// The other engines also cover selection, dragging and the zoom buttons.
+async function checkPinch(page) {
+  const cdp = await page.context().newCDPSession(page);
   try {
-    const source=fs.readFileSync(path.resolve(__dirname,'../dist/index.html'),'utf8');
-    const html=source.replace(/<!-- APP:BEGIN[\s\S]*?<!-- APP:END -->/,'<section>New tool</section>');
-    assert.ok(!html.includes('id="editor"'));
-    await page.setContent(html);
-    assert.deepEqual(errors,[]);
+    const r = await page.locator('.media-stage').last().boundingBox();
+    const x = Math.round(r.x + r.width/2), y = Math.round(r.y + r.height/2);
+    const send = (type, radius) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: radius ? [x - radius,x + radius].map((x,i) => ({x,y,id:i+1})) : []
+    });
+    await send('touchStart', 36);
+    for (const d of [40, 44, 48, 52, 56, 60]) await send('touchMove', d);
+    await send('touchEnd');
+    await page.waitForSelector('#frameTools');
+    const zoom = await page.locator('video').evaluateAll(vs =>
+      vs.map(v => new DOMMatrix(getComputedStyle(v).transform).a));
+    assert.equal(zoom[0], 1, 'pinch leaves the reference alone');
+    assert.ok(Math.abs(zoom[1] - 60/36) < .05);
+    assert.equal(await page.evaluate(() => visualViewport.scale),1,'pinch is local to the video');
+    await page.tap('#resetView');
+    await page.tap('#finishFrame');
+  } finally { await cdp.detach(); }
+}
+
+async function exerciseLayout(browser, width, height) {
+  const page = await browser.newPage({viewport:{width,height},locale:'ja-JP',hasTouch:width <= 820});
+  const verify = watch(page);
+  try {
+    await page.goto(url(variants[0]));
+    await page.locator('#pickVideos').waitFor();
     await checkShell(page);
-    await page.locator('#languageButton').click();
-    assert.equal(await page.locator('#brandName').textContent(),config.nameJa);
-    await checkHelp(page,'ja');
-    assert.deepEqual(errors,[]);
+    const media = await fixtures(page);
+    const initialFont = await page.locator('.brand-name').evaluate(e => getComputedStyle(e).fontSize);
+    for (const language of ['ja', 'en']) {
+      if (language === 'en') await page.click('#languageButton');
+      assert.equal(await page.locator('html').getAttribute('lang'), language);
+      assert.equal(await page.locator('#brandName').textContent(), language === 'ja' ? config.nameJa : config.name);
+      assert.equal(await page.locator('.brand-name').evaluate(e => getComputedStyle(e).fontSize), initialFont);
+      assert.equal(await page.locator('#languageButton').textContent(), language === 'ja' ? 'EN' : 'JA');
+      assert.equal(await page.locator('#pickFiles').isVisible(), width <= 820);
+      assert.equal(await page.locator('#pairPicker .drop-hint').isVisible(), width > 820);
+      assert.equal(await page.locator('.local-badge').isVisible(), width > 820);
+      assert.equal(await page.locator('footer').isVisible(), width > 820);
+      await checkLayout(page, language + ' empty ' + width);
+      await checkHelp(page, language);
+    }
+
+    if (width > height && height <= 510) {
+      await page.setInputFiles('#videoInput', media.a);
+      await page.locator('[data-slot=A][data-state=ready]').waitFor();
+      await checkLayout(page, 'single landscape ' + width);
+      const picker = page.locator('[data-slot=B] .slot-picker [data-pick]');
+      assert.ok(await picker.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), 'second picker visible');
+    }
+    const longName = '長い名前の動画 - a very long name '.repeat(8);
+    await load(page, [media.named('a', longName), media.named('b', longName)]);
+    const layout = () => page.locator('#pair').getAttribute('data-placement');
+    await checkLayout(page, 'loaded ' + width);
+    // The portrait tablet and taller phones have room for two stacked 16:9
+    // images. On a 320x568 phone the two columns leave more room for playback.
+    const expectedLayout = width === 390 || width === 768 ? 'column' : 'row';
+    assert.equal(await layout(), expectedLayout, 'auto orientation ' + width + 'x' + height);
+    if (width > height && height <= 510) {
+      for (const id of ['play', 'adjust', 'loopOptions']) {
+        assert.ok(await page.locator('#' + id).evaluate(e => e.getBoundingClientRect().bottom <= innerHeight),
+          id + ' visible when opening two videos in landscape');
+      }
+    }
+    if (width === 390) {
+      await page.tap('[data-slot=B] .speaker');
+      assert.ok(await page.locator('[data-slot=A] video').evaluate(v => v.muted));
+      await page.tap('[data-slot=A] .speaker');
+      await page.tap('[data-slot=A] .media-stage');
+      await eventually(async () => (await clocks(page)).every(t => t > .1), 'tap starts both');
+      await page.tap('[data-slot=B] .media-stage');
+      await eventually(() => page.locator('video').evaluateAll(vs => vs.every(v => v.paused)), 'either tap pauses');
+    }
+    await page.click('#adjust');
+    await page.locator('.solo input').first().fill('2');
+    await page.locator('.solo input').last().fill('1');
+    await checkLayout(page, 'adjusting ' + width);
+    await page.click('#languageButton');
+    assert.deepEqual(await clocks(page), [2,1], 'language preserved alignment draft');
+    await page.click('#align');
+    await checkLayout(page, 'aligned ' + width);
+    const beforeLoop = await layout();
+    const beforeY = await page.locator('#seek').evaluate(e => e.getBoundingClientRect().y + scrollY);
+    await page.click('#loopOptions');
+    await checkLayout(page, 'repeat editor ' + width);
+    assert.equal(await layout(), beforeLoop, 'opening repeat must not rearrange the videos');
+    const afterY = await page.locator('#seek').evaluate(e => e.getBoundingClientRect().y + scrollY);
+    assert.ok(Math.abs(beforeY - afterY) <= 3, 'shared timeline moved after opening repeat on ' + width);
+    if (width === 390 || width === 320) {
+      assert.ok(await page.locator('#loopOut').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight), 'mark ends in the viewport');
+      assert.ok(await page.locator('#loopOptions').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight), 'finish in the viewport');
+    }
+    for (const lang of ['ja','en']) {
+      if (lang === 'en') await page.click('#languageButton');
+      for (const mode of ['row', 'column', 'overlay', 'auto']) {
+        await page.check('input[name="layout"][value="' + mode + '"]');
+        if (mode !== 'auto') await eventually(async () => await layout() === mode, 'manual layout');
+        const label = [width,lang,mode].join(' ');
+        await checkLayout(page, label);
+        if (mode === 'overlay') {
+          const rects = await page.locator('.media-stage').evaluateAll(stages => stages.map(e => {
+            const {x,y,width,height} = e.getBoundingClientRect();
+            return [x,y,width,height];
+          }));
+          assert.deepEqual(rects[0], rects[1], 'one shared frame in ' + label);
+          if (width > height && height <= 510) {
+            await page.locator('#player').evaluate(e => e.scrollIntoView({block:'start',behavior:'instant'}));
+            assert.ok(await page.locator('#play').evaluate(e => e.getBoundingClientRect().bottom <= innerHeight),
+              'overlay playback fits landscape ' + label);
+          }
+          if (engine === 'chromium' && width === 390 && height === 844 && lang === 'ja') await checkPinch(page);
+          await page.click('#frameOverlay');
+          await checkLayout(page, label + ' frame');
+          const colors = await page.locator('[data-target][aria-pressed=true]').evaluate(e => {
+            const style = getComputedStyle(e);
+            return [style.color, style.backgroundColor];
+          });
+          assert.notEqual(colors[0], colors[1], 'active layer must be legible');
+          await page.click('#finishFrame');
+          await page.locator('[data-popover-trigger]').first().click();
+          await checkLayout(page,label + ' menu');
+          await page.locator('[data-save-image]').first().click();
+          await page.waitForSelector('#downloadImage:enabled');
+          await checkLayout(page, label + ' export');
+          assert.ok(await page.locator('#previewImage').evaluate(e => {
+            const b = e.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+          }), 'preview fits ' + label);
+          await page.click('#cancelImage');
+        }
+      }
+    }
+    await page.click('#loopOptions');
+    assert.equal(await page.locator('#backToCue').isVisible(), true);
+    assert.deepEqual(await clocks(page), [2,1]);
+    await page.setInputFiles('.slot[data-slot="A"] [data-media]', media.tall);
+    await eventually(() => page.locator('video').first().evaluate(v => v.videoHeight > v.videoWidth), 'portrait video');
+    await checkLayout(page, 'mixed ' + width);
+    await load(page, [media.tall, media.tall]);
+    await eventually(async () => (await layout()) === 'row', 'two portrait videos side by side');
+    assert.ok(await page.locator('video').evaluateAll(vs => vs.every(v => getComputedStyle(v).objectFit === 'contain')));
+    await checkLayout(page, 'portrait ' + width);
+    await page.click('#swap');
+    assert.equal(await page.locator('.slot[data-slot="B"]').evaluate(e => getComputedStyle(e).order), '0');
+    assert.equal(await page.locator('.slot[data-slot="A"] video').evaluate(v => v.muted), false);
+    await page.reload();
+    await page.locator('#pickVideos').waitFor();
+    assert.equal(await page.locator('video').count(), 0);
+    assert.equal(await page.locator('#backToCue').isVisible(), false);
+    verify();
+    console.log(engine, width, height, 'JA/EN, help, layouts, overlay, PNG dialog and video replacement passed');
   } finally { await page.close(); }
 }
 
-(async()=>{
-  if(config.slug!=='single-html-app-starter'){console.log('Starter-only UI checks skipped; replace with app-specific checks.');return;}
-  const engine=process.env.BK_BROWSER||'chromium';
-  const browser=await require('playwright')[engine].launch();
+(async () => {
+  const browser = await launch();
   try {
-    await checkReplacedWorkspace(browser);
-    for(const [width,height] of [[320,568],[390,844],[740,360],[1360,900]]){
-      const context=await browser.newContext({viewport:{width,height},locale:'ja-JP',hasTouch:width<820});
-      try{
-        const page=await context.newPage();
-        const errors=[],requests=[];
-        page.on('pageerror',e=>errors.push(String(e)));
-        page.on('request',r=>{if(/^https?:/i.test(r.url()))requests.push(r.url());});
-        await page.goto(pathToFileURL(path.resolve(__dirname,'../dist/index.html')).href);
-        await page.locator('#editor').waitFor();
-        await checkShell(page);
-        const font=await page.locator('.brand-name').evaluate(e=>getComputedStyle(e).fontSize);
-        await page.locator('#editor').fill('');
-        for(let i=0;i<2;i++){
-          await page.locator('#languageButton').click();
-          assert.equal(await page.locator('#editor').inputValue(),'');
-          const language=await page.locator('html').getAttribute('lang');
-          assert.equal(await page.locator('#languageButton').textContent(),language==='ja'?'EN':'JA');
-          for(const id of ['languageButton','helpButton']){
-            const control=page.locator('#'+id);
-            const css=await control.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,bg:s.backgroundColor,tap:s.getPropertyValue('-webkit-tap-highlight-color'),touch:s.touchAction};});
-            assert.equal(css.border,'0px');
-            assert.equal(css.bg,'rgba(0, 0, 0, 0)');
-            if(css.tap)assert.equal(css.tap,'rgba(0, 0, 0, 0)');
-            assert.equal(css.touch,'manipulation');
-            if(width<=680){const bounds=await control.boundingBox();assert.ok(bounds.height>=44&&bounds.width>=44);}
-          }
-          for(const item of await page.locator('.stat').all()){
-            const css=await item.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderTopWidth,radius:s.borderRadius,display:s.display};});
-            assert.equal(css.background,'rgba(0, 0, 0, 0)');
-            assert.equal(css.border,'0px');
-            assert.equal(css.radius,'0px');
-            assert.ok(['inline-flex','flex'].includes(css.display)); // A flex item may be blockified.
-          }
-          await page.locator('#languageButton').focus();
-          await page.keyboard.press('Tab');
-          await page.locator('#helpButton').focus();
-          assert.ok(await page.locator('#helpButton').evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'));
-          assert.equal(await page.locator('.page-intro h1,.page-intro h2').count(),0);
-          assert.equal(await page.locator('h1.brand-name').count(),1);
-          assert.equal(await page.locator('#brandName').textContent(),language==='ja'?config.nameJa:config.name);
-          assert.ok(await page.locator('#brandName').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
-          assert.equal(await page.locator('.page-intro p').textContent(),language==='ja'?config.descriptionJa:config.description);
-          for(const id of ['copyButton','downloadButton','sampleButton','clearButton']){
-            const button=page.locator('#'+id);
-            assert.equal(await button.locator('svg[aria-hidden="true"]').count(),1);
-            assert.ok((await button.locator('span[data-i18n]').textContent()).trim());
-            const bounds=await button.boundingBox();
-            assert.ok(bounds.height>=44,[engine,width,language,id,'height:',bounds.height].join(' '));
-          }
-          if(width<=520){
-            const copy=await page.locator('#copyButton').boundingBox(),download=await page.locator('#downloadButton').boundingBox(),sample=await page.locator('#sampleButton').boundingBox(),clear=await page.locator('#clearButton').boundingBox();
-            assert.ok(Math.abs(copy.y-download.y)<1);
-            assert.ok(Math.abs(sample.y-clear.y)<1);
-            assert.ok(sample.y>copy.y);
-            assert.ok(Math.abs(copy.width-download.width)<1);
-            for(const label of await page.locator('.toolbar-actions button > span').all()){
-              assert.ok(await label.evaluate(e=>e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).lineHeight)+1),'keep short mobile actions on one line');
-            }
-            if(language==='ja' && config.nameJa==='単一HTMLアプリ スターター'){
-              const fits=await page.locator('#brandName').evaluate(e=>{
-                const range=document.createRange();
-                range.setStart(e.firstChild,0);
-                range.setEnd(e.firstChild,e.textContent.indexOf(' '));
-                return range.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight)*1.7;
-              });
-              assert.ok(fits,'wrap the starter title at the space, not inside アプリ');
-            }
-          }
-          assert.equal(await page.locator('.brand-name').evaluate(e=>getComputedStyle(e).fontSize),font);
-          assert.equal(await page.locator('.local-badge').isVisible(),width>820);
-          assert.equal(await page.locator('body > footer').isVisible(),width>820);
-          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-          await checkHelp(page,language);
-        }
-        await page.reload();assert.equal(await page.locator('#editor').inputValue(),'');
-        assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
-        await page.goto(pathToFileURL(path.resolve(__dirname,'../dist/index.self-extract.html')).href);
-        await page.locator('#editor').waitFor({timeout:20000});
-        await checkShell(page);
-        assert.ok(await page.locator('#editor').isVisible());
-        await checkHelp(page,await page.locator('html').getAttribute('lang'));
-        assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
-      }finally{await context.close();}
-    }
-  }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+    for (const [w,h] of [[320,568],[390,664],[390,844],[568,320],[740,360],[768,1024],[1360,900]]) await exerciseLayout(browser,w,h);
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

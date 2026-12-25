@@ -1,38 +1,23 @@
-# Offline Verification
+# Offline verification
 
-1. Run `build-standalone.bat`.
-2. Open `dist/index.html` and `dist/index.self-extract.html` directly.
-3. Open browser developer tools and clear the Network panel.
-4. Enable offline mode or disconnect the device.
-5. Reload the local HTML.
-6. Exercise every core input, editing, preview, worker, and export flow.
-7. Confirm there is no failed external resource request and no console error.
-8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
-9. If the app can replace its primary input while processing, change the input mid-process and confirm no stale result from the old input appears.
-10. Confirm output files still open correctly.
+Start with **Try sample videos**, play both clips by tapping either one, then close the sample. Confirm that the file picker returns and the practice settings are cleared. For custom alignment, use two local videos with a recognizable common event. The small clips in [tests/media](tests/media) also work for transport checks. Use the same format for both videos.
 
-For GitHub Pages, one initial request downloads the HTML. Clear the Network panel after the page has loaded, then test the complete app flow.
+1. Run `scripts/check-powershell-syntax.ps1` and `scripts/check-repository.ps1` in PowerShell. Confirm that `dual-video-player.html` matches `dist/index.html`.
+2. Disconnect from the network. Open `dist/index.html` directly, then repeat with `dist/index.self-extract.html`. Verify that extraction completes, the favicon matches the header icon and Help includes the full MIT license.
+3. Watch requests and console errors in developer tools. Local files and `blob:` resources are expected. The player should issue no HTTP requests. When testing a hosted build, clear the request log after the HTML loads. The GitHub link is an explicit external navigation.
+4. Load one clip and play it alone. Load a second clip. Start and pause both, tap each speaker to switch audio and tap the active speaker again to mute, seek while playing, and change speed. Hide the tab and confirm that both stay paused on return.
+5. With the 18s clip in A and the 7.2s clip in B, tap the times above the videos and enter `12.4` for A and `00:03.20` for B. Select **Align here**. The shared range is −3.20s to +4.00s. Check that the lead-in starts at 10.40s and 1.20s. The common end should hold 16.40s and 7.20s.
+6. Set the start and end of a range at least 0.3s long. Check that repeat activates and the videos stay in place. Seek outside that range. Check that the marks remain. Change alignment, undo, then replace only B with an invalid file. A should remain available. Recover by choosing a valid file for B.
+7. Switch languages mid-adjustment. Check automatic and manual layouts, keyboard focus and both sources in expanded view. Repeat on iPhone Safari and Android Chrome using the library and file pickers, screen rotation, app switching and device lock.
+8. Pin A after aligning. Move the common timeline, then replace B. Check that A returns to its sync point, B starts at zero and both play together. A direct drop onto A or a two-file drop must preserve the pinned clip. Unpin A to replace both.
+9. On the practice clips, mirror B and switch to Overlay. Check that the court lines up. Set a mix, show each video alone, return to the previous mix and try Alternate. Drag and pinch B. Confirm that A stays in place. Use the percentage button to reset. Test portrait plus landscape sources and rotate the device.
+10. Save a comparison in each layout, including a swapped and mirrored pair. Check the preview and dimensions, then enter `trial:1.PNG`. Verify that `trial-1.png` contains only the visible frames, in the right order and at the chosen mix. Cancel another export and confirm that nothing is downloaded.
+11. Reload and verify that no video, name, position, loop, pin or view adjustment is restored. Only the language preference can persist.
 
+## Measuring drift
 
-## Self-extracting variant
+Run `node tests/starter-behavior.browser.cjs` with `BK_BROWSER` set to each of `chromium`, `firefox` and `webkit`. In both HTML variants the test delays every start of B by 180 ms, then shifts the follower by 480 ms in both directions and switches audio. The clocks should return to the 1.5 s offset without a second call to play either clip. A separate test holds B’s start until A has paused, then lets B start and verifies that only A is restarted. Freeze B’s clock and frame feedback during a rate adjustment. Check that A waits, B catches up without restarting and a manual stop prevents automatic resumption. A regular buffering event should still pause both.
 
-Open `dist/index.html` first and confirm that the browser favicon and upper-left application brand icon use the same artwork from `assets/favicon.svg`. Then open `dist/index.self-extract.html` directly, confirm that the loading screen text is readable, the same favicon as `dist/index.html` is visible, and the loading screen disappears. Repeat the same offline checks and verify that the browser console contains no decompression or CSP errors. `scripts/verify-self-extract.ps1` also enforces an ASCII-only loader and byte-for-byte restoration of the readable HTML.
-## Optional WebRTC QR pairing component
+For a longer test, use two seekable 720p, 30 fps videos with over 60 seconds of overlap and visible timestamps. In a foreground tab, align the recordings at `a` and `b`, then play at 1× for 60 seconds. Sample both `currentTime` values together every 100 ms, excluding the first second. Check that both clocks advanced and that at least 95% of samples satisfy `abs((A − a) − (B − b)) ≤ 0.100` seconds. Inspect the visible timestamps separately. A matching player clock alone does not guarantee a matching decoded frame.
 
-The starter does not enable WebRTC by default. If the application copies `components/webrtc-qr-pairing.html`, verify the connection behavior separately in addition to the normal no-CDN/API checks:
-
-1. Confirm `RTCPeerConnection` is created with `iceServers: []`.
-2. Confirm no signaling server, STUN, TURN, WebSocket, fetch/XHR API, or runtime CDN was added.
-3. Complete a host → joining device → host QR exchange on the same reachable LAN.
-4. Confirm Offer/Answer QR data is not shown until ICE gathering reaches `complete`.
-5. Deny camera permission and confirm the manual copy/paste signaling fallback remains usable.
-6. Test connect → disconnect → reconnect repeatedly so stale PeerConnection/DataChannel events do not corrupt the next attempt.
-7. Test a pre-connect joining-side ICE failure and confirm the Answer QR is regenerated with a fresh PeerConnection/session.
-8. Force a network failure (for example, a guest network or client-isolation environment) and confirm diagnostics explain candidate/route state without exposing IP addresses.
-
-`connect-src 'none'` remains expected. The direct WebRTC DataChannel is intentional peer-to-peer application traffic, not a hidden runtime dependency.
-
-
-## Additional regression checks
-
-Check actual downloaded bytes and file names, denied storage/clipboard, Undo after a newer edit, no HTTP(S) request from the local page, Japanese/English, and both HTML variants. Native sharing is an explicit user-initiated transfer; it is not background network access or proof of recipient delivery. Verify the OS file picker, camera permission, actual QR handoff and native sharing on supported devices separately from Playwright.
+See [APP_SPEC.md](APP_SPEC.md) for the Japanese acceptance criteria.

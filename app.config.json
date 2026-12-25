@@ -1,15 +1,15 @@
 {
   "$schema": "./schemas/app-config.schema.json",
-  "name": "Single HTML App Starter",
-  "nameJa": "単一HTMLアプリ スターター",
-  "slug": "single-html-app-starter",
-  "version": "1.4.0",
-  "description": "Count characters, words, and lines as you type.",
-  "descriptionJa": "文字数・単語数・行数を確認できます。",
+  "name": "Dual Video Player",
+  "nameJa": "動画を並べて再生",
+  "slug": "dual-video-player",
+  "version": "1.0.0",
+  "description": "Play two videos together, even if they start at different times.",
+  "descriptionJa": "2本の動画を好きな位置でそろえて見比べられます。",
   "defaultLanguage": "auto",
   "repository": {
-    "owner": "OWNER",
-    "name": "single-html-app-template"
+    "owner": "ttomohisa",
+    "name": "htmlapps-dual-video-player"
   },
   "build": {
     "output": "dist/index.html",
