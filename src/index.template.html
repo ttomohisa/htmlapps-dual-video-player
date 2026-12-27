@@ -3416,9 +3416,9 @@
       }
 
       function restoreRate(sync) {
-        if (!sync?.adjusting) return;
+        if (!sync?.adjustment) return;
         sync.target.video.playbackRate = state.speed;
-        sync.adjusting = false;
+        sync.adjustment = null;
       }
       function resetSync(job) {
         if (!job?.sync) return;
@@ -3428,6 +3428,7 @@
       }
 
       function syncPair(job, now) {
+        const seekInterval = 1000;
         // Background layers, very low frame rates and off-screen video can
         // suppress frame callbacks even while both media clocks advance.
         // Only treat a lack of clock AND frame progress as a stalled decoder.
@@ -3442,7 +3443,7 @@
           if (frozen > 1500) return holdPair(s);
           // Some decoders need to reload frames even for a small rate change.
           // Let the silent decoder finish, then resume only the paused leader.
-          if (frozen > 180 && s === job.sync?.target && (job.sync.adjusting || now < job.sync.nextSeek) &&
+          if (frozen > 180 && s === job.sync?.target && (job.sync.adjustment || now - job.sync.lastSeek < seekInterval) &&
               state.time - localTime(s) > .1) {
             const leader = slots[1 - s.index];
             leader.video.pause();
@@ -3461,17 +3462,29 @@
 
         // Never interrupt the audible clock. With both videos muted, A leads.
         // Work in the common timeline, so a deliberate offset is never erased.
-        const sync = job.sync ??= { target: slots[1 - master()], nextSeek: 0, direction: 0 };
+        const sync = job.sync ??= { target: slots[1 - master()], lastSeek: -Infinity, direction: 0 };
         const target = sync.target;
         const offset = state.time - localTime(target);
         const distance = Math.abs(offset);
-        const direction = Math.sign(offset);
         if (slots.some(s => s.video.seeking || s.video.readyState < 2)) {
           restoreRate(sync);
           sync.direction = 0;
           return;
         }
-        if (distance <= (sync.adjusting ? .020 : .060)) {
+
+        const tolerance = .060, settled = .020;
+        const change = sync.adjustment;
+        let remaining = offset;
+        if (change) {
+          // A rate change can interrupt decoding. Compare the actual offset
+          // with the expected one. If restoring the rate could immediately
+          // trigger another correction, allow for that delay just this once.
+          const expected = change.offset - (state.time - change.time) * change.delta;
+          const lost = offset - expected;
+          if (lost > tolerance - settled) remaining += Math.min(lost, tolerance + settled);
+        }
+        const direction = Math.sign(remaining);
+        if (Math.abs(remaining) <= (change ? settled : tolerance)) {
           restoreRate(sync);
           sync.direction = 0;
           if (state.notice?.key === 'syncing') notify(null);
@@ -3482,21 +3495,26 @@
           sync.direction = direction;
           sync.since = now;
         }
-        const elapsed = now - sync.since;
+        // Some browsers finish seeking between animation callbacks. Give
+        // the remaining drift a fresh observation window even in that case.
+        const elapsed = now - Math.max(sync.since, sync.lastSeek);
         if (elapsed < 150 || job.progress.some(p => now - p.at > 150)) return;
-        if (elapsed > 2500 && distance > .1 && !state.notice) notify('syncing', target.id);
+        if (now - sync.since > 2500 && distance > .1 && !state.notice) notify('syncing', target.id);
 
         // A seek can itself cost a few hundred milliseconds on a busy decoder.
         // Prefer briefly changing the muted rate, using the real time needed
         // to catch up at the chosen speed. Keep that rate until the gap closes.
         const gap = distance / state.speed;
-        if (gap <= .4 && elapsed < 2800 && !sync.rateUnsupported) {
-          if (sync.adjusting) return;
-          const trim = gap <= .15 ? .08 : .16;
+        const timedOut = change && now - change.since >= 2800;
+        if (gap <= .4 && !timedOut && !sync.rateUnsupported) {
+          if (change) return;
+          const delta = direction * (gap <= .15 ? .08 : .16);
           try {
-            target.video.playbackRate = state.speed * (1 + direction * trim);
-            sync.adjusting = target.video.playbackRate !== state.speed;
-            if (sync.adjusting) return;
+            target.video.playbackRate = state.speed * (1 + delta);
+            if (target.video.playbackRate !== state.speed) {
+              sync.adjustment = { since: now, time: state.time, offset, delta };
+              return;
+            }
           } catch { /* Some engines only accept the preset speeds. */ }
           sync.rateUnsupported = true;
         }
@@ -3504,8 +3522,8 @@
         // For a large or persistent gap, seek just the follower in place.
         // Allow decoding to finish before attempting another correction.
         restoreRate(sync);
-        if (now < sync.nextSeek || distance <= .060) return;
-        sync.nextSeek = now + 1000;
+        if (now - sync.lastSeek < seekInterval || distance <= tolerance) return;
+        sync.lastSeek = now;
         move(target, state.anchors[target.index] + state.time);
       }
 

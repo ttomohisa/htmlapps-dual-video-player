@@ -23,6 +23,8 @@ Run `node tests/starter-behavior.browser.cjs` with `BK_BROWSER` set to each of `
 2. Shift the silent video by 480 ms in both directions, then switch audio and repeat the correction. The pair must recover its offset without restarting both videos. If the silent video stalls during a seek for more than 180 ms and falls over 100 ms behind, only the leading video may pause. It should resume once when the other catches up.
 3. Hold B’s start until A pauses. Let B start and verify that only A resumes. Then freeze B’s clock and frame feedback during a rate adjustment. Check that A waits, B catches up without restarting and a manual stop prevents automatic resumption. A regular buffering event should still pause both.
 
+The component tests also model a decoder that loses 75 ms each time its speed changes. A single adjustment should settle both clocks. Check that a small gap left by a seek can close with a rate change and that an ineffective rate change still falls back to a seek.
+
 For a longer test, use two seekable 720p, 30 fps videos with over 60 seconds of overlap and visible timestamps. In a foreground tab, align the recordings at `a` and `b`, then play at 1× for 60 seconds. Sample both `currentTime` values together every 100 ms, excluding the first second. Check that both clocks advanced and that at least 95% of samples satisfy `abs((A − a) − (B − b)) ≤ 0.100` seconds. Inspect the visible timestamps separately. A matching player clock alone does not guarantee a matching decoded frame.
 
 See [APP_SPEC.md](APP_SPEC.md) for the Japanese acceptance criteria.

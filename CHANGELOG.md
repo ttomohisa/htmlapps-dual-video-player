@@ -2,6 +2,7 @@
 
 ## 1.0.1
 
+- Reduce repeated speed changes on slow decoders and recheck sync after a seek before correcting again.
 - Pause when Help opens and leave the videos paused on return.
 - Reset the remaining video to its first frame or pinned time even if the replacement fails to load.
 - Keep both video menus available while aligning on small phones, restore focus when canceling file selection and give each layout choice a 44px target.
