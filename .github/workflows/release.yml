@@ -49,7 +49,7 @@ jobs:
       - name: Release packaging unit tests
         shell: pwsh
         run: |
-          node --test tests/release.test.cjs tests/component-contracts.test.cjs tests/webrtc-scan-guide.test.mjs tests/webrtc-camera.test.mjs tests/webrtc-lifecycle.test.mjs
+          node --test tests/release.test.cjs tests/component-contracts.test.cjs tests/webrtc-scan-guide.test.mjs tests/webrtc-camera.test.mjs tests/webrtc-lifecycle.test.mjs tests/preview-cleanup.test.cjs tests/preview-browser.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Release tests failed.' }
       - name: Check release configuration
         id: config

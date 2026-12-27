@@ -30,6 +30,7 @@ async function checkHelp(page,language){
   assert.ok(!(await about.locator('#buildVersion').isVisible()));
   await summary.press('Enter');
   assert.ok(await help.isVisible(),'keyboard activation inside Help must not dismiss it');
+  assert.equal(await about.locator('#aboutName').textContent(),language==='ja'?config.nameJa:config.name);
   assert.equal(await about.locator('#buildVersion').textContent(),config.version);
   assert.ok(await about.locator('#buildVersion').isVisible());
   assert.equal(await about.locator('#appLicense').textContent(),'MIT License');
@@ -42,9 +43,22 @@ async function checkHelp(page,language){
   assert.ok(await licenseText.isVisible());
   assert.equal((await licenseText.textContent()).trim(),license);
   const body=help.locator('.dialog-body');
-  await body.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+  // WebKit may scroll back to the focused summary on its first paint.
+  await body.evaluate(async e=>{
+    const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    await painted();
+    e.scrollTo({top:e.scrollHeight,behavior:'instant'});
+    await painted();
+  });
   assert.ok(await body.evaluate(e=>e.scrollWidth<=e.clientWidth));
-  assert.ok(await licenseText.evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
+  assert.ok(await body.evaluate(e=>Math.abs(e.scrollHeight-e.clientHeight-e.scrollTop)<=1),'Help scrolls to the bottom');
+  // Copyright and a source link follow the license, even on short screens.
+  await licenseText.evaluate(e=>e.scrollIntoView({block:'end',behavior:'instant'}));
+  assert.ok(await licenseText.evaluate(e=>{
+    const box=e.closest('.dialog-body').getBoundingClientRect();
+    const bottom=e.getBoundingClientRect().bottom;
+    return bottom>Math.max(0,box.top) && bottom<=Math.min(innerHeight,box.bottom)+1;
+  }),'the last line of the license is visible');
   assert.ok(await page.locator('#closeHelpButton').evaluate(e=>e.getBoundingClientRect().top>=0));
   await page.keyboard.press('Escape');
   // WebKit can dispatch the native dialog's cancel/close after keyup.
@@ -52,6 +66,7 @@ async function checkHelp(page,language){
   await eventually(() => openButton.evaluate(e => document.activeElement === e), 'restore focus after Escape', 2000);
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
   await openButton.click();
+  assert.equal(await body.evaluate(e=>e.scrollTop),0,'reopen at the first instruction');
   assert.ok(!(await about.locator('#buildVersion').isVisible()));
   await page.locator('#closeHelpButton').click();
   assert.ok(!(await help.isVisible()));
@@ -71,8 +86,8 @@ async function checkLayout(page, label) {
       if (!r.width || !r.height) continue;
       const name = e.id || e.textContent.trim() || e.className;
       if (r.left < -1 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2) problems.push(name + ' clipped');
-      if (matchMedia('(pointer: coarse)').matches && e.matches('.comparison-tools button, .segments label') && r.width < 43.9) {
-        problems.push(name + ' width ' + r.width);
+      if (e.matches('.comparison-tools button, .segments label') && (r.width < 43.9 || r.height < 43.9)) {
+        problems.push(name + ' target ' + r.width + ' x ' + r.height);
       }
       if (matchMedia('(pointer: coarse)').matches && !e.matches('.brand-name') && r.height < 43.9) {
         problems.push(name + ' height ' + r.height);
@@ -81,6 +96,27 @@ async function checkLayout(page, label) {
     return problems;
   });
   assert.deepEqual(issues, [], label);
+}
+
+async function checkChrome(page, language) {
+  const width = page.viewportSize().width;
+  const lang = page.locator('#languageButton'), help = page.locator('#helpButton');
+  assert.equal(await lang.getAttribute('aria-label'), language==='ja'?'英語に切り替え':'Switch to Japanese');
+  assert.equal(await help.getAttribute('aria-label'), language==='ja'?'使い方と注意事項':'How to use & notes');
+  const [a,b,icon] = await Promise.all([lang.boundingBox(), help.boundingBox(), help.locator('svg').boundingBox()]);
+  for (const rect of [a,b]) assert.ok(rect.width >= 44 && rect.height >= 44);
+  assert.ok(Math.abs(icon.width - 20)<1 && Math.abs(icon.height - 20)<1);
+  const gap = await page.evaluate(() => matchMedia('(max-width:680px),(pointer:coarse)').matches ? 8 : 16);
+  assert.ok(Math.abs(b.x-a.x-a.width-gap) < 1 && Math.abs(b.y-a.y) < 1);
+  assert.equal(await page.locator('footer').isVisible(),width>820);
+  if (width > 820) {
+    const content = await page.locator('#player').boundingBox();
+    for (const selector of ['.footer-inner','.brand']) {
+      const box = await page.locator(selector).boundingBox();
+      assert.ok(Math.abs(content.x - box.x) < 1, selector + ' left edge');
+      if (selector === '.footer-inner') assert.ok(Math.abs(content.width - box.width) < 1, 'footer width');
+    }
+  }
 }
 
 // Exercise a genuine two-contact touch stream where Playwright supports it.
@@ -125,7 +161,7 @@ async function exerciseLayout(browser, width, height) {
       assert.equal(await page.locator('#pickFiles').isVisible(), width <= 820);
       assert.equal(await page.locator('#pairPicker .drop-hint').isVisible(), width > 820);
       assert.equal(await page.locator('.local-badge').isVisible(), width > 820);
-      assert.equal(await page.locator('footer').isVisible(), width > 820);
+      await checkChrome(page,language);
       await checkLayout(page, language + ' empty ' + width);
       await checkHelp(page, language);
     }
@@ -164,6 +200,14 @@ async function exerciseLayout(browser, width, height) {
     await page.locator('.solo input').first().fill('2');
     await page.locator('.solo input').last().fill('1');
     await checkLayout(page, 'adjusting ' + width);
+    if (width === 320) {
+      const menu = page.locator('[data-slot=A] [data-popover-trigger]');
+      await menu.click();
+      await checkLayout(page, 'menu while aligning at 320px');
+      assert.ok(await page.isVisible('[data-slot=A] [data-save-image]'));
+      await page.keyboard.press('Escape');
+      assert.ok(await page.isVisible('#align'), 'closing the menu must preserve alignment');
+    }
     await page.click('#languageButton');
     assert.deepEqual(await clocks(page), [2,1], 'language preserved alignment draft');
     await page.click('#align');
@@ -244,6 +288,6 @@ async function exerciseLayout(browser, width, height) {
 (async () => {
   const browser = await launch();
   try {
-    for (const [w,h] of [[320,568],[390,664],[390,844],[568,320],[740,360],[768,1024],[1360,900]]) await exerciseLayout(browser,w,h);
+    for (const [w,h] of [[320,568],[390,664],[390,844],[568,320],[740,360],[768,1024],[820,800],[821,800],[844,390],[1360,900]]) await exerciseLayout(browser,w,h);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

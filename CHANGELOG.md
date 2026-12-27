@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
-- Add a version-only copy action with a manual fallback when clipboard access is denied.
+- Pause when Help opens and leave the videos paused on return.
+- Reset the remaining video to its first frame or pinned time even if the replacement fails to load.
+- Keep both video menus available while aligning on small phones, restore focus when canceling file selection and give each layout choice a 44px target.
+- Confirm the start of PNG downloads without moving the controls or dismissing Undo.
+- Show app and license information offline in Help and in the desktop footer. Include the HTML variant in copied build details and allow manual copying when clipboard access is denied.
+- Add a Windows launcher and an English screenshot. Verify the checked-in source ZIP and test preview verification and cleanup.
 
 ## 1.0.0
 

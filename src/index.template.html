@@ -466,7 +466,8 @@
     .segments label { position: relative; flex: 1 1 auto; }
     .segments input { cursor: pointer; position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; }
     .segments input + span {
-      min-height: 38px;
+      min-width: 44px;
+      min-height: 44px;
       display: flex;
       gap: 6px;
       align-items: center;
@@ -484,7 +485,18 @@
     .segments input:disabled { cursor: not-allowed; }
     .segments input:disabled + span { opacity: .6; }
     .segments .icon { width: 17px; height: 17px; }
-    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    #downloadStatus {
+      position: absolute; z-index: 2; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: max-content; max-width: calc(100% - 16px); pointer-events: none;
+      margin: 0; padding: 7px 12px; border-radius: 8px; text-align: center;
+      color: white; background: rgb(20 22 19 / 88%); font-size: 13px;
+    }
+    /* Align has another row of controls below each image. Keep feedback
+       inside the first frame, including when both videos are stacked. */
+    .editing #downloadStatus {
+      top: calc(44px + var(--frame-height) - 12px); bottom: auto; transform: translate(-50%, -100%);
+    }
     .pair[data-placement="column"] { grid-template-columns: minmax(0, 1fr); }
     .slot { min-width: 0; container-type: inline-size; position: relative; }
     .slot:has([aria-expanded="true"]) { z-index: 5; }
@@ -652,7 +664,9 @@
       .solo-bar { gap: 6px; }
     }
     @container (max-width: 174px) {
-      .editing .slot-head .app-popover { display: none; }
+      .editing .slot-head { gap: 4px; }
+      .editing .slot-head .time-input { flex: 1 1 0; }
+      .editing .slot-head .time-input.long { order: 2; flex-basis: 100%; }
       .slot-head .clock { font-size: 11px; }
       .slot-head:has(.long) { flex-wrap: wrap; }
       .slot-head:has(.long) .clock { order: 2; flex: 1 0 100%; }
@@ -664,7 +678,6 @@
     @media (max-width: 820px), (pointer: coarse) {
       .drop-hint { display: none; }
       .media-fallback, .workspace .button.media-fallback { display: inline-flex; }
-      .segments input + span { min-height: 44px; min-width: 44px; }
       .batch { gap: 8px; border-style: solid; border-color: var(--line); }
       .media-stage { padding: 12px 5px; }
       .speed select { font-size: 16px; }
@@ -797,6 +810,7 @@
     @media (max-height: 510px) and (orientation: landscape) {
       .app-header { position: static; }
       .main { padding: 6px 12px; }
+      .header-inner, footer { padding-inline: 12px; }
       .main:has(#pair:not([hidden])) .page-intro { display: none; }
       .workspace { padding: 8px 12px; --gap: 10px; --short-landscape: 1; }
       .view-options, .slot-head { margin: 0; }
@@ -1064,7 +1078,7 @@
     [data-bk-about] .bk-actions{padding:0 0 8px}
     [data-bk-about] button[data-bk-copy]{display:inline-flex;align-items:center;gap:8px;margin:0;background:none;box-shadow:none;border:0;text-align:left;width:auto}
     [data-bk-about] [role=status]{display:block;color:var(--bk-sub);font-size:13px}
-    [data-bk-about] [data-bk-select]{box-sizing:border-box;width:100%;font-size:14px;line-height:1.5;resize:vertical;padding:8px}
+    [data-bk-about] [data-bk-select]{box-sizing:border-box;width:100%;font-size:16px;line-height:1.5;resize:vertical;padding:8px}
     [data-bk-about] [hidden],[data-bk-footer] [hidden]{display:none!important}
     [data-bk-about] :focus-visible,[data-bk-footer] a:focus-visible{outline:2px solid var(--bk-accent);outline-offset:-2px}
     @media(max-width:820px){[data-bk-footer]{display:none!important}}
@@ -1225,7 +1239,9 @@
           <button type="button" class="button quiet" id="fullscreen" aria-pressed="false" data-icon="full"><span></span></button>
         </div>
       </div>
-      <div class="pair" id="pair" hidden></div>
+      <div class="pair" id="pair" hidden>
+        <span id="downloadStatus" data-i18n="downloadStarted" aria-hidden="true" hidden></span>
+      </div>
       <div class="comparison-tools" id="blendTools" role="group" data-i18n-aria-label="overlay" hidden>
         <div class="mix-control">
           <button type="button" class="button quiet" data-mix="0">A</button>
@@ -1392,8 +1408,6 @@
       <p data-i18n="helpCapture"></p>
       <h3 data-i18n="keys"></h3>
       <p data-i18n="helpKeys"></p>
-      <h3 data-i18n="helpPrivacyTitle"></h3>
-      <p data-i18n="helpPrivacyBody"></p>
       <h3 data-i18n="helpNotesTitle"></h3>
       <ul>
         <li data-i18n="helpFormats"></li>
@@ -1401,6 +1415,8 @@
         <li data-i18n="helpPrecision"></li>
         <li data-i18n="helpMobile"></li>
       </ul>
+      <h3 data-i18n="helpPrivacyTitle"></h3>
+      <p data-i18n="helpPrivacyBody"></p>
       <!-- APP:HELP:END -->
       <details data-bk-about class="help-build-info">
         <summary>
@@ -1409,6 +1425,7 @@
           <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <dl class="about-list">
+          <div class="about-row"><dt data-i18n="appName">アプリ名</dt><dd id="aboutName"></dd></div>
           <div class="about-row"><dt data-i18n="appVersion">バージョン</dt><dd id="buildVersion"></dd></div>
           <div class="about-row"><dt data-i18n="appLicense">本体ライセンス</dt><dd id="appLicense"></dd></div>
           <div class="about-row"><dt data-i18n="builtAt">生成日時</dt><dd id="builtAt"></dd></div>
@@ -1571,6 +1588,7 @@
           "filename": "ファイル名",
           "captureBusy": "画像を準備中…",
           "captureFailed": "画像を作れませんでした。少し再生位置を変えて、もう一度お試しください。",
+          "downloadStarted": "PNGのダウンロードを開始しました。",
           "downloadFailed": "ダウンロードを開始できません。ブラウザーの設定をご確認ください。",
           "helpCompare": "見比べるときの操作",
           "helpPin": "お手本の「…」で「この動画を固定」を選ぶと、相手を替えてもお手本と基準が残ります。基準がなければ今の時刻を使います。次の動画は先頭で止まります。",
@@ -1659,6 +1677,7 @@
           "close": "閉じる",
           "localBadge": "完全ローカル処理",
           "buildInfo": "アプリ情報",
+          "appName": "アプリ名",
           "appVersion": "バージョン",
           "appLicense": "ライセンス",
           "builtAt": "生成日時",
@@ -1681,7 +1700,7 @@
           "helpFormats": "MP4、MOV、WebMなど、ブラウザーで再生でき、長さが分かり、位置を移動できる動画が対象です。同じ拡張子でも形式によって開けません。",
           "helpSync": "再生中にずれが生じると、音が出ている動画にもう一方を合わせます。両方とも消音のときはAに合わせます。",
           "helpPrecision": "どちらかが終わると2本とも止まります。続きは「位置合わせ」で1本ずつ確認できます。フレーム単位の同期は保証されません。",
-          "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。タブを離れると再生を停止します。",
+          "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。ヘルプを開くかタブを離れると一時停止します。",
           "trySample": "サンプルで試す",
           "endSample": "サンプルを閉じる",
           "replaceBoth": "2本とも選び直す",
@@ -1723,6 +1742,7 @@
           "filename": "File name",
           "captureBusy": "Preparing the image…",
           "captureFailed": "Couldn’t create the image. Try moving to another frame.",
+          "downloadStarted": "PNG download started.",
           "downloadFailed": "Couldn’t start the download. Check your browser settings.",
           "helpCompare": "Comparing the two views",
           "helpPin": "Choose Pin this video in the … menu to keep a reference while replacing the other clip. Its sync point (or current time if unaligned) is matched to the start of the next clip.",
@@ -1811,6 +1831,7 @@
           "close": "Close",
           "localBadge": "Fully local processing",
           "buildInfo": "About this app",
+          "appName": "App name",
           "appVersion": "Version",
           "appLicense": "License",
           "builtAt": "Built at",
@@ -1833,7 +1854,7 @@
           "helpFormats": "Choose seekable local videos with a known duration, such as MP4, MOV or WebM. Support depends on your browser and the codecs in each file.",
           "helpSync": "If the videos drift apart, the muted video catches up or slows down to match the one with sound. When both are muted, B follows A.",
           "helpPrecision": "Both stop when either ends. Watch the rest separately in Align. Frame-perfect sync is not guaranteed.",
-          "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Leaving the tab pauses playback.",
+          "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Opening Help or leaving the tab pauses playback.",
           "trySample": "Try sample videos",
           "endSample": "Close sample",
           "replaceBoth": "Replace both videos",
@@ -1967,6 +1988,7 @@
         $('#languageButton').title = $('#languageButton').getAttribute('aria-label');
         document.title = language === 'ja' ? APP_CONFIG.nameJa : APP_CONFIG.name;
         $('#brandName').textContent = document.title;
+        $('#aboutName').textContent = document.title;
         $('#description').textContent = language === 'ja' ? APP_CONFIG.descriptionJa : APP_CONFIG.description;
         document.dispatchEvent(new CustomEvent('app:languagechange', { detail: language }));
       }
@@ -1979,6 +2001,8 @@
       const helpDialog = $('#helpDialog');
       $('#helpButton').addEventListener('click', () => {
         helpDialog.querySelectorAll('.help-build-info[open], .help-build-info details[open]').forEach(item => { item.open = false; });
+        // WebKit does not always focus a button on pointer activation.
+        $('#helpButton').focus({ preventScroll: true });
         helpDialog.showModal();
         helpDialog.querySelector('.dialog-body').scrollTop = 0;
       });
@@ -2713,6 +2737,12 @@
       const imageName = $('#imageName');
       const save = $('#downloadImage');
       const imageStatus = $('#imageStatus');
+      const downloadStatus = $('#downloadStatus');
+      let downloadTimer;
+      function clearDownloadStatus() {
+        clearTimeout(downloadTimer);
+        downloadStatus.hidden = true;
+      }
       const defaultName = 'comparison';
       imageName.value = defaultName;
       let captureId = 0;
@@ -2787,7 +2817,10 @@
         save.disabled = preview.hidden = true;
         preview.width = preview.height = 1;
         buffer.width = buffer.height = 1;
-        if (resetName) imageName.value = defaultName;
+        if (resetName) {
+          clearDownloadStatus();
+          imageName.value = defaultName;
+        }
         if (imageDialog.open) imageDialog.close();
         if (!resetName && imageTrigger?.isConnected) imageTrigger.focus({ preventScroll: true });
         imageTrigger = null;
@@ -2797,6 +2830,7 @@
         stop();
         cancelGesture();
         if (state.flash !== null) changeBlend(visibleMix());
+        clearDownloadStatus();
         const token = ++captureId;
         imageTrigger = source.menu;
         imageStatus.classList.remove('error');
@@ -2854,6 +2888,10 @@
           imageDialog.append(a);
           a.click();
           closeImage();
+          // Browsers cannot confirm the write. Leave any alignment Undo intact.
+          downloadStatus.hidden = false;
+          announce(translate('downloadStarted'));
+          downloadTimer = setTimeout(clearDownloadStatus, 2600);
         } catch {
           imageStatus.classList.add('error');
           put(imageStatus, translate('downloadFailed'));
@@ -3016,11 +3054,16 @@
           phase: 'empty', error: '', listeners: null, lastFrame: null, frameId: null });
       }
 
-      function resetPair() {
+      function resetPair(changingIndex = null) {
         stop(false);
         discardUndo();
         resetComparison();
-        if (state.pin) move(slots[state.pin.index], state.pin.time);
+        // A replacement can fail before loadedmetadata, or be a removal.
+        // Reset only the surviving decoder, without seeking a discarded file.
+        if (changingIndex !== null) {
+          const retained = slots[1 - changingIndex];
+          if (ready(retained)) move(retained, pinned(retained) ? state.pin.time : 0);
+        }
         for (const s of slots) {
           s.draft = null;
           s.showError = false;
@@ -3051,7 +3094,7 @@
         }, { signal: listeners.signal });
         function fail(key) {
           if (!valid()) return;
-          if (s.phase === 'ready') resetPair();
+          if (s.phase === 'ready') resetPair(s.index);
           release(s);
           s.name = file.name;
           s.phase = 'error';
@@ -3147,7 +3190,7 @@
           index = available?.index ?? 0;
         }
         window.AppPopoverMenu.closeAll();
-        resetPair();
+        resetPair(index);
         state.sample = practice;
         if (files.length === 2 || slots.every(s => s.phase === 'empty')) state.reversed = false;
         files.forEach((file, i) => loadSlot(slots[index ?? i], file));
@@ -3185,7 +3228,8 @@
       // Canceling a picker must preserve the existing session.
       function bindInput(input, index, ...buttons) {
         for (const button of buttons) button.addEventListener('click', () => {
-          window.AppPopoverMenu.closeAll();
+          // Return focus to the visible menu trigger before the system picker opens.
+          window.AppPopoverMenu.close(undefined, { restoreFocus: true });
           input.click();
         });
         input.addEventListener('change', () => {
@@ -3202,7 +3246,7 @@
         s.find('[data-remove]').addEventListener('click', () => {
           window.AppPopoverMenu.closeAll();
           if (pinned(s)) return rejectPinnedChange();
-          resetPair();
+          resetPair(s.index);
           release(s);
           render();
           if (pair.hidden) $('#pickVideos').focus();
@@ -3521,6 +3565,7 @@
 
       function beginRun(solo = null, wait = null) {
         if (document.hidden) return;
+        clearDownloadStatus();
         const job = current = {
           id: ++sequence, solo, wait, targets: solo === null ? slots : [slots[solo]],
           phase: 'preparing', since: performance.now(), frame: 0, lastPaint: 0
@@ -3898,6 +3943,7 @@
         cancelGesture();
         stop();
       }
+      $('#helpButton').addEventListener('click', suspend);
       document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
       window.addEventListener('pagehide', event => {
         suspend();

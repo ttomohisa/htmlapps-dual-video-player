@@ -59,11 +59,15 @@ async function checkPins(page, media) {
   await align(page, 2, 1);
   await page.click('#appToastAction');
   await expectTimes(page, 12.4, 0);
+  await page.fill('#seek','1');
+  await expectTimes(page, 13.4, 1);
   await menu(page, 'B', 'remove');
+  assert.ok(await slot(page,'A').locator('video').evaluate(v=>v.paused && Math.abs(v.currentTime-12.4)<.012));
   assert.equal(await page.locator('video').count(), 1);
   await page.setInputFiles('#videoInput', {name:'broken.mp4', mimeType:'video/mp4', buffer:Buffer.from('broken')});
   await page.waitForSelector('[data-slot=B][data-state=error]');
   assert.equal((await sources(page))[0], before[0]);
+  assert.ok(await slot(page,'A').locator('video').evaluate(v=>v.paused && Math.abs(v.currentTime-12.4)<.012));
   await load(page, [media.b]);
   await expectTimes(page, 12.4, 0);
   await align(page, 3.1, 1.2);
@@ -204,6 +208,8 @@ async function checkExport(page) {
   }
   assert.equal(await page.inputValue('#imageName'), 'pair:result.PNG');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#downloadImage')]);
+  assert.ok(await page.isVisible('#downloadStatus'), 'visible feedback when the PNG download starts');
+  assert.match(await page.textContent('#downloadStatus'), /ダウンロードを開始しました|download started/);
   assert.equal(download.suggestedFilename(), 'pair-result.png');
   const png = fs.readFileSync(await download.path());
   assert.equal(png.subarray(0,8).toString('hex'), '89504e470d0a1a0a');

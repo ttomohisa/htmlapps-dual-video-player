@@ -31,11 +31,13 @@ The built-in practice pair is stored as a first-party asset group named `sample`
 
 The shared clock follows the video selected for audio, or A when both are muted. Subtract each alignment point before comparing the two media clocks. For a sustained difference, temporarily speed up or slow down only the silent follower. For larger differences, unsupported rates or a correction that takes too long, seek that follower in place at most once a second. Restore the selected rate when the difference closes, playback stops or the user changes audio or speed. Drift never restarts the pair. Some decoders stall during an automatic rate change or seek. If the follower stops advancing both its clock and frames for over 180 ms and falls more than 100 ms behind, pause only the leader. Let the follower reach the held position and resume just the leader. This avoids sending another seek to the busy decoder.
 
+Opening Help uses the same pause path as leaving the tab. It cancels pending playback, drag resumption and alternation. Closing Help keeps the current frames paused.
+
 Start both videos in the user gesture. If one start is slow, pause and rewind the one that started first while leaving the pending start intact. A real buffering event or loss of both time and frame progress can still hold both at their last shared position. Missing frame callbacks alone are inconclusive, especially in Overlay. A 12-second timeout covers starts and waits without shared progress. Each run has its own identity so a pause, replacement or new run cancels any pending resume.
 
 ## Comparison and local images
 
-Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Loss of the partner clears the loop and invalidates any pending capture.
+Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Removing or replacing a source clears the loop and invalidates any pending capture. The surviving decoder immediately seeks to its pinned time or zero, so a failed replacement cannot leave an old position on screen.
 
 The overlay stacks both stages in one CSS grid cell without moving the media elements. Their common aspect ratio is the geometric mean of the two intrinsic ratios. A swap changes the stacking order and mirrors the slider direction while preserving A’s and B’s shares. Alternation temporarily overrides that mix. View transforms are separate from time alignment.
 
@@ -61,10 +63,10 @@ The starter includes the canonical confirmation and toast APIs in the default so
 8. Calculate SHA-256 hashes for every original embedded asset.
 9. Optionally gzip each declared asset (`gzip` / `auto`), then Base64-encode the stored bytes exactly once.
 10. Embed the asset bundle JSON directly, avoiding a second Base64 wrapper around the whole bundle.
-11. Replace the three source placeholders exactly once.
+11. Expand the offline app information from `src/app-info.json`, the app configuration and license. Link to the exact commit when build inputs are clean. Replace the build placeholders.
 12. Write and verify `dist/index.html`, then copy it byte-for-byte to the repository root using `repository.name` with a leading `htmlapps-` removed.
 13. Gzip that HTML, embed it into a small ASCII-only native `DecompressionStream` loader, inherit the readable HTML favicon, and write `dist/index.self-extract.html`.
-14. Verify that the loader stays ASCII-only and embedded-only, the favicon matches the readable HTML, and the gzip payload restores byte-for-byte.
+14. Verify that the loader stays ASCII-only and embedded-only, the favicon matches the readable HTML, and the gzip payload restores byte-for-byte. After extraction the loader marks the HTML variant for the version copy action. This works even if a user renames the file.
 15. Write manifests, `build-size-report.json`, and `dist/.nojekyll`; emit warning-only size-budget messages when configured thresholds are exceeded.
 16. Reject the declared unresolved build placeholders and common external runtime resource references.
 

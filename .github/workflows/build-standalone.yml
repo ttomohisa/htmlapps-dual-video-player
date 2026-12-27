@@ -23,10 +23,14 @@ on:
       - ".github/workflows/dependency-updates.yml"
       - "build-standalone.ps1"
       - "build-standalone.bat"
+      - "start-local.bat"
       - "scripts/build-self-extract.ps1"
       - "scripts/verify-self-extract.ps1"
       - ".github/workflows/build-standalone.yml"
       - ".github/actions/test-webkit/**"
+      - ".github/workflows/preview*.yml"
+      - ".github/scripts/preview-cleanup.cjs"
+      - ".github/scripts/preview-browser.cjs"
 
 permissions:
   contents: read
@@ -43,6 +47,11 @@ jobs:
         shell: powershell
         run: .\scripts\check-powershell-syntax.ps1
 
+      # The build below refreshes the timestamp in the tracked root HTML.
+      - name: Verify the checked-in source ZIP before rebuilding
+        shell: pwsh
+        run: python scripts/package-template-source.py --check
+
       - name: Build and verify standalone HTML
         shell: pwsh
         run: ./scripts/check-repository.ps1
@@ -55,7 +64,7 @@ jobs:
       - name: Release and component unit tests
         shell: pwsh
         run: |
-          node --test tests/release.test.cjs tests/webrtc-scan-guide.test.mjs tests/webrtc-camera.test.mjs tests/webrtc-lifecycle.test.mjs tests/component-contracts.test.cjs
+          node --test tests/release.test.cjs tests/webrtc-scan-guide.test.mjs tests/webrtc-camera.test.mjs tests/webrtc-lifecycle.test.mjs tests/component-contracts.test.cjs tests/preview-cleanup.test.cjs tests/preview-browser.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
 
       - name: Install browser test tooling
@@ -76,13 +85,6 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "$engine regression failed: $test" }
             }
           }
-
-      - name: Verify template source ZIP
-        if: github.repository == 'ttomohisa/htmlapps-template'
-        shell: pwsh
-        run: |
-          python scripts/package-template-source.py --check
-          if ($LASTEXITCODE -ne 0) { throw 'Template ZIP differs from tracked sources.' }
 
       - name: Upload standalone artifact
         uses: actions/upload-artifact@v7

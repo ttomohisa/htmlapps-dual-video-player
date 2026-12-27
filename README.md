@@ -4,7 +4,7 @@ Play two local videos together and line up the moments you want to compare in th
 
 [日本語](README.ja.md) · [Standalone HTML](dual-video-player.html) · [Phone view](assets/screenshot-mobile.png) · [Overlay view](assets/screenshot-overlay.png)
 
-![Comparing how high two basketballs bounce 1.50 seconds after each touches the floor](assets/screenshot.png)
+![Comparing how high two basketballs bounce 1.50 seconds after each touches the floor](assets/screenshot-en.png)
 
 ## Features
 
@@ -28,7 +28,7 @@ Use **Undo** immediately after aligning to restore your previous settings. Ctrl+
 
 ### Comparing the two views
 
-- **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. Replacing a clip clears the loop.
+- **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. Replacing or removing a clip clears the loop. An unpinned video returns to its first frame even if the new file cannot be opened.
 - **Match direction and size.** In the sample, choose **Mirror** in B’s **…** menu, then select **Overlay** to line up the court. Drag to move a clip, pinch or use **+** and **−** to zoom, and tap the percentage to reset both size and position.
 - **See the difference.** Set the mix under the overlay. Tap **A** or **B** for a solo view and tap again to restore your mix. **Alternate** switches every second.
 - **Save one picture.** Choose **Save comparison image** from either **…** menu. Check the preview and filename, then select **Save PNG**. The picture omits controls and source filenames.
@@ -43,12 +43,12 @@ Your videos and filenames stay on your device. The app leaves the original files
 
 - Comparisons are limited to 3,840 pixels on the longer edge and about 8.3 megapixels in total. Side-by-side and stacked images omit outer margins common to both clips.
 - Use a current browser and seekable videos with a known duration. MP4, MOV and WebM support depends on the codecs and device. Try H.264 MP4 if a file will not open.
-- If your device struggles with two decoders, try muted playback or lower-resolution clips. The player expands within the page when native fullscreen is unavailable. Switching away from the tab pauses playback.
+- If your device struggles with two decoders, try muted playback or lower-resolution clips. The player expands within the page when native fullscreen is unavailable. Opening Help or leaving the tab pauses playback. Tap a video to resume.
 - Precise frame locking is not guaranteed. If the recordings differ in speed or editing, align them again at another event. This player does not combine or export videos.
 
 ## Offline use
 
-Download [dual-video-player.html](dual-video-player.html) and open the saved file in your browser. It needs no installation or server. The smaller self-extracting version requires `DecompressionStream`. Use the regular HTML if extraction is unavailable.
+Download [dual-video-player.html](dual-video-player.html) and open the saved file in your browser. It needs no installation or server. In a Windows checkout or extracted source ZIP you can also double-click `start-local.bat`. The smaller self-extracting version requires `DecompressionStream`. Use the regular HTML if extraction is unavailable.
 
 ## Development
 
@@ -77,10 +77,12 @@ foreach ($engine in 'chromium','firefox','webkit') {
 
 CI runs Chromium and Firefox on Windows and tests the same builds with WebKit on Ubuntu. On Linux, install the media dependencies with `npx playwright install --with-deps webkit`. Windows WebKit cannot decode the local Blob URL test clips.
 
+To refresh the [source ZIP](htmlapps-template.zip), stage new source files and screenshots after building, run `python scripts/package-template-source.py` and then run the same command with `--check`. CI checks the ZIP before the build updates the timestamp in the root HTML.
+
 ## License
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Version and licensing
 
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** includes the app name, version, build time, HTML variant and commit when known. It excludes filenames and user input. If clipboard access is blocked, copy the selected text manually.

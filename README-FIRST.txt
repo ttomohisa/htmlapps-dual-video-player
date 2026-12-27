@@ -2,6 +2,7 @@
 ==================================
 
 1. dual-video-player.html をブラウザーで開きます。
+   Windowsでは、同じフォルダーの start-local.bat でも開けます。
 2. 「動画を選ぶ」で2本を開くか、「サンプルで試す」を選びます。
    どちらの映像を押しても2本が一緒に再生・一時停止します。
 3. 必要に応じて「位置合わせ」で各動画を同じ瞬間に止め、
@@ -14,6 +15,7 @@
 再読み込みすると選択と作業内容が消えます。詳細は README.ja.md をご覧ください。
 
 1. Open dual-video-player.html in your browser.
+   On Windows, you can also double-click start-local.bat in this folder.
 2. Choose two local videos or select Try sample videos.
    Tap either image to play or pause both videos.
 3. To match different recording starts, select Align and pause each video
