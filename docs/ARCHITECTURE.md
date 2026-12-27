@@ -11,7 +11,8 @@ dependencies.json            Exact npm packages, assets, and update policy
 dependencies.lock.json       Committed tarball SHA-256 lock
 components/                   Reusable source snippets copied/adapted into apps
 src/index.template.html      Editable application source
-assets/sample/               Original basketball clips and preview for offline practice
+assets/sample/               Skateboarding clips and thumbnail for offline practice
+scripts/prepare-samples.py   Optional FFmpeg edit of the two licensed originals
 build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
@@ -25,17 +26,29 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 `dist/index.html`, `dist/index.self-extract.html`, and the repository-root readable copy are generated and must not be edited manually. The root copy is named from `app.config.json` `repository.name`, with a leading `htmlapps-` removed, and must remain byte-for-byte identical to `dist/index.html`.
 
 
-The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
+The built-in practice pair is stored in the asset group `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
+
+Each three-second edit shows a one-second jump followed by the same 24 frames in a half-speed close-up, with sound from that recording. The cut is in the media. Playback has no special timer, automatic loop or rate override for these clips. To recreate them, save the two original files named `Kickflip.ogv` and `Ollie_1.ogv` from [the credited sources](../THIRD_PARTY_NOTICES.md) outside the repository. With FFmpeg 7.1 on the path, run `python scripts/prepare-samples.py PATH_TO_ORIGINALS` from the repository root. The script checks source hashes and writes both formats and the WebP thumbnail. The ordinary build uses the committed edits.
+
+The media credits are embedded via `<!--BK:NOTICES-->` in About, even when there are no npm dependencies. The builder checks the full CC BY-SA text against the hash in `src/app-info.json`. The application code retains its own MIT license.
 
 ## Playback synchronization
 
 The shared clock follows the video selected for audio, or A when both are muted. Subtract each alignment point before comparing the two media clocks. For a sustained difference, temporarily speed up or slow down only the silent follower. For larger differences, unsupported rates or a correction that takes too long, seek that follower in place at most once a second. Restore the selected rate when the difference closes, playback stops or the user changes audio or speed. Drift never restarts the pair. Some decoders stall during an automatic rate change or seek. If the follower stops advancing both its clock and frames for over 180 ms and falls more than 100 ms behind, pause only the leader. Let the follower reach the held position and resume just the leader. This avoids sending another seek to the busy decoder.
 
+Changing playback speed can briefly interrupt decoding. During a correction, compare the observed offset with the offset predicted from the reference clock and the temporary rate. A loss greater than 40 ms can turn a 20 ms residual gap into another correction. Allow for up to 80 ms of that cost when deciding when to restore the selected rate. The original sync points and the user's speed setting stay unchanged.
+
+After a seek, observe the clocks for at least 150 ms even if decoding finished between animation callbacks. Each temporary rate change gets its own 2.8 s timeout. Keep the one-second seek limit and the notification for sustained drift independent of that timeout.
+
+Opening Help uses the same pause path as leaving the tab. It cancels pending playback, drag resumption and alternation. Closing Help keeps the current frames paused.
+
 Start both videos in the user gesture. If one start is slow, pause and rewind the one that started first while leaving the pending start intact. A real buffering event or loss of both time and frame progress can still hold both at their last shared position. Missing frame callbacks alone are inconclusive, especially in Overlay. A 12-second timeout covers starts and waits without shared progress. Each run has its own identity so a pause, replacement or new run cancels any pending resume.
+
+While paused for buffering, a decoder can stay at `HAVE_CURRENT_DATA` without fetching the next frame. After 500 ms, seek that video to its held position once to prompt decoding. Skip a video that is already seeking or has ended. The retry belongs to the current wait, shares its deadline and leaves both alignment points intact.
 
 ## Comparison and local images
 
-Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Loss of the partner clears the loop and invalidates any pending capture.
+Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Removing or replacing a source clears the loop and invalidates any pending capture. The surviving decoder immediately seeks to its pinned time or zero, so a failed replacement cannot leave an old position on screen.
 
 The overlay stacks both stages in one CSS grid cell without moving the media elements. Their common aspect ratio is the geometric mean of the two intrinsic ratios. A swap changes the stacking order and mirrors the slider direction while preserving A’s and B’s shares. Alternation temporarily overrides that mix. View transforms are separate from time alignment.
 
@@ -61,10 +74,10 @@ The starter includes the canonical confirmation and toast APIs in the default so
 8. Calculate SHA-256 hashes for every original embedded asset.
 9. Optionally gzip each declared asset (`gzip` / `auto`), then Base64-encode the stored bytes exactly once.
 10. Embed the asset bundle JSON directly, avoiding a second Base64 wrapper around the whole bundle.
-11. Replace the three source placeholders exactly once.
+11. Expand the offline app information from `src/app-info.json`, the app configuration and license. Link to the exact commit when build inputs are clean. Replace the build placeholders.
 12. Write and verify `dist/index.html`, then copy it byte-for-byte to the repository root using `repository.name` with a leading `htmlapps-` removed.
 13. Gzip that HTML, embed it into a small ASCII-only native `DecompressionStream` loader, inherit the readable HTML favicon, and write `dist/index.self-extract.html`.
-14. Verify that the loader stays ASCII-only and embedded-only, the favicon matches the readable HTML, and the gzip payload restores byte-for-byte.
+14. Verify that the loader stays ASCII-only and embedded-only, the favicon matches the readable HTML, and the gzip payload restores byte-for-byte. After extraction the loader marks the HTML variant for the version copy action. This works even if a user renames the file.
 15. Write manifests, `build-size-report.json`, and `dist/.nojekyll`; emit warning-only size-budget messages when configured thresholds are exceeded.
 16. Reject the declared unresolved build placeholders and common external runtime resource references.
 

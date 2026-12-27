@@ -13,15 +13,30 @@ const seek = (p, n) => p.locator('#seek').fill(String(n));
 async function checkOpening(page, media) {
   assert.equal(await page.locator('#pairPicker button:visible').count(), 2, 'one picker plus the sample on desktop');
   assert.ok(!(await page.isVisible('#pair')));
+  assert.deepEqual(await page.locator('#sample img').evaluate(async img => {
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  }), [480, 200], 'the offline thumbnail decodes before loading the videos');
+  assert.equal(await videos(page).count(), 0);
   await page.click('#sample');
   await eventually(() => settled(page), 'offline sample decoded');
   assert.ok(await paused(page));
+  const names = await page.locator('.slot .file-name').allTextContents();
+  assert.match(names[0], /^kickflip\.(mp4|webm)$/);
+  assert.equal(names[1], names[0].replace('kickflip', 'ollie'));
+  assert.ok(await videos(page).evaluateAll(vs => vs.every(v =>
+    v.videoWidth === 704 && v.videoHeight === 396 && v.duration.toFixed(2) === '3.00')),
+    'audio padding must not extend the 3.00 s sample timeline');
   const sampleUrls = await videos(page).evaluateAll(vs => vs.map(v => v.src));
   assert.deepEqual(await audio(page), [true, false]);
   await page.locator('.media-stage').first().click();
   await eventually(async () => await playing(page) && (await clocks(page)).every(t => t > .1), 'play from image');
   await page.locator('.media-stage').last().click();
   assert.ok(await paused(page), 'either video pauses the pair');
+  await seek(page, 1.87);
+  await expectTimes(page, 1.87, 1.87);
+  await seek(page, .44);
+  await expectTimes(page, .44, .44);
   await page.selectOption('#speed', '0.25');
   await page.click('[data-slot=A] .speaker');
   await page.check('[name=layout][value=column]');
@@ -51,9 +66,73 @@ async function checkOpening(page, media) {
   await page.locator('[data-popover-trigger]').first().click();
   const [both] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-replace-both]').first().click()]);
   assert.ok(both.isMultiple());
-  await both.setFiles([media.b]);
+  await both.setFiles([]);
+  const trigger = page.locator('[data-popover-trigger]').first();
+  assert.ok(await trigger.evaluate(el => document.activeElement === el), 'picker cancellation returns to the menu button');
+  await trigger.press('Enter');
+  const [retry] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-replace-both]').first().click()]);
+  await retry.setFiles([media.b]);
   assert.ok(await page.isVisible('#notice'));
   assert.equal(await videos(page).first().getAttribute('src'), original, 'incomplete pair preserved the first video');
+}
+
+async function checkHelpDuringPlayback(page, variant) {
+  const config = require('../app.config.json');
+  const dialog = page.locator('#helpDialog');
+  const about = dialog.locator('[data-bk-about]');
+  const manual = about.locator('[data-bk-select]');
+  const copy = about.locator('[data-bk-copy]');
+  const status = about.locator('[role=status]');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+      async writeText(value) { window.copied = value; }
+    }});
+  });
+  await page.click('#play');
+  await eventually(async () => await playing(page) && (await clocks(page))[0] > .1, 'play before Help');
+  await page.click('#helpButton');
+  assert.ok(await paused(page), 'Help pauses both decoders');
+  await eventually(() => settled(page), 'both frames paused');
+  const frame = await clocks(page);
+  for (const lang of ['ja','en']) {
+    if (lang === 'en') {
+      await page.click('#languageButton');
+      await page.click('#helpButton');
+    }
+    await about.locator(':scope > summary').click();
+    const info = await about.locator('[data-bk-info]').evaluate(e => ({...e.dataset}));
+    assert.match(info.revision, /^(?:[a-f0-9]{40})?$/);
+    const repo = 'https://github.com/' + config.repository.owner + '/' + config.repository.name;
+    assert.equal(await about.locator('[data-bk-source]').getAttribute('href'),
+      repo + (info.revision ? '/tree/' + info.revision : ''));
+    const built = await page.evaluate(() => window.StandaloneAssets.manifest.generatedAtUtc);
+    const expected = [config.name, 'v'+config.version, built.slice(0,16).replace('T',' ')+' UTC',
+      variant === 'index.html' ? 'HTML' : 'Self-extracting HTML', info.revision].filter(Boolean).join(' / ');
+    if (lang === 'ja') {
+      await copy.click();
+      assert.equal(await page.evaluate(() => window.copied), expected, 'only public version information');
+      assert.equal(await status.textContent(), 'コピーしました');
+      assert.ok(!await manual.isVisible());
+    }
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    });
+    await copy.click();
+    await manual.waitFor({state:'visible'});
+    assert.equal(await manual.inputValue(), expected);
+    assert.ok(await manual.evaluate(e => document.activeElement===e && !e.selectionStart && e.selectionEnd===e.value.length));
+    assert.equal(await manual.getAttribute('aria-label'), lang==='ja' ? 'バージョン情報' : 'Version info');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    await eventually(() => page.locator('#helpButton').evaluate(e => document.activeElement===e), 'focus after Help');
+    await eventually(async () => !await manual.inputValue() && !await status.textContent(), 'clear temporary version details');
+    assert.ok(await paused(page));
+    await expectTimes(page, ...frame);
+  }
+  await page.evaluate(() => { delete navigator.clipboard; delete window.copied; });
+  await page.click('#languageButton');
+  await seek(page,0);
+  await expectTimes(page,0,0);
 }
 
 async function checkPrecision(page) {
@@ -299,11 +378,14 @@ async function checkErrors(page, media) {
   await page.setInputFiles('#videoInput', []);
   assert.ok(await paused(page));
   const first = await page.locator('video').first().getAttribute('src');
+  await seek(page,1);
+  await expectTimes(page,1,1);
   for (const bytes of [Buffer.alloc(0),Buffer.from('not a video')]) {
     await page.setInputFiles('.slot[data-slot="B"] [data-media]', {name:'invalid.mp4',mimeType:'video/mp4',buffer:bytes});
     await page.locator('[data-slot="B"][data-state="error"]').waitFor();
     assert.ok(await page.isDisabled('#play'));
     assert.equal(await page.locator('video').first().getAttribute('src'),first);
+    assert.ok(await videos(page).first().evaluate(v=>v.paused && v.currentTime===0),'failed replacement resets the unpinned peer');
   }
   await page.setInputFiles('.slot[data-slot="B"] [data-unrestricted]',media.a);
   await eventually(() => settled(page),'both slots can use the same file');
@@ -319,6 +401,7 @@ async function checkErrors(page, media) {
   assert.equal(await videos(page).count(),1);
   assert.equal(await page.locator('video').first().getAttribute('src'),first);
   assert.ok(!await page.isVisible('#appToastAction'));
+  assert.ok(await videos(page).first().evaluate(v=>v.paused && v.currentTime===0),'removal resets the unpinned peer');
   await page.setInputFiles('.slot[data-slot="B"] [data-media]',media.b);
   await eventually(() => settled(page),'pair reloaded');
   await expectTimes(page,0,0);
@@ -347,12 +430,25 @@ async function checkDrift(page, media) {
   await videos(page).evaluateAll(vs => {
     window.starts = [0, 0];
     window.stops = [0, 0];
+    window.seekWaits = [0, 0];
+    const anchors = vs.map(v => v.currentTime);
     vs.forEach((v, i) => {
       const play = v.play.bind(v);
       v.play = async () => {
         window.starts[i]++;
         if (i === 1) await new Promise(resolve => setTimeout(resolve, 180));
         return play();
+      };
+      // A busy decoder can still be seeking when the 180ms stall guard
+      // fires. Record the actual decoder state before the pause event queues.
+      const pause = v.pause.bind(v);
+      v.pause = () => {
+        const peer = vs[1 - i];
+        const lead = (v.currentTime - anchors[i]) - (peer.currentTime - anchors[1 - i]);
+        if (!v.paused && !v.muted && !peer.paused && peer.muted && peer.seeking && lead > .1) {
+          window.seekWaits[i]++;
+        }
+        return pause();
       };
       v.addEventListener('pause', () => window.stops[i]++);
     });
@@ -363,6 +459,8 @@ async function checkDrift(page, media) {
   }, 'delayed clips converge and keep playing with their anchors');
   await page.click('#play');
   await together(5.35);
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.stops]), [[1, 1], [0, 0]],
+    'a delayed start alone never restarts either decoder');
 
   // Force repeated errors in both directions, then switch which clock leads.
   // A seek can emit another "playing" event without a second play() call.
@@ -373,7 +471,9 @@ async function checkDrift(page, media) {
   await page.click('[data-slot=B] .speaker');
   await videos(page).first().evaluate(v => { v.currentTime -= .48; });
   await together(5.35);
-  assert.deepEqual(await page.evaluate(() => [window.starts, window.stops]), [[1, 1], [0, 0]]);
+  const [starts, stops, waits] = await page.evaluate(() => [window.starts, window.stops, window.seekWaits]);
+  assert.deepEqual(stops, waits, 'only a leader waiting for a still-seeking peer may pause');
+  assert.deepEqual(starts, waits.map(n => 1 + n), 'resume the waiting leader exactly once, never restart the pair');
   assert.deepEqual(await audio(page), [false, true]);
   assert.ok(!await page.isVisible('#notice'));
   await page.click('#play');
@@ -396,7 +496,7 @@ async function checkDrift(page, media) {
   await eventually(async () => await page.isVisible('#notice') && await paused(page), 'slow B start holds A');
   await page.evaluate(() => window.releaseStart());
   await together(3.5);
-  assert.deepEqual(await page.evaluate(() => window.starts), [3, 2]);
+  assert.deepEqual(await page.evaluate(() => window.starts), [starts[0]+2, starts[1]+1]);
   assert.ok(!await page.isVisible('#notice'));
   await page.click('#play');
 }
@@ -405,13 +505,14 @@ async function checkStalledCorrection(page, media) {
   await load(page, [media.a, media.a]);
   await align(page, 3.1, 1.6);
   // Simulate a decoder whose clock and frames freeze during a rate change.
-  // Keep native play, pause, seek and rate handling on both elements.
+  // Delay reads of the live clock by 230ms. A real seek here can take long
+  // enough to trigger the large-gap path already exercised in checkDrift.
   await videos(page).last().evaluate(v => {
     v.requestVideoFrameCallback = undefined;
     window.followerStarts = 0;
     v.addEventListener('play', () => window.followerStarts++);
     v.addEventListener('ratechange', () => {
-      if (v.playbackRate > 1 && !Object.hasOwn(v, 'currentTime')) {
+      if (v.playbackRate > 1 && Object.getOwnPropertyDescriptor(v, 'currentTime')?.get) {
         Object.defineProperty(v, 'currentTime', {value:v.currentTime, writable:true, configurable:true});
       }
     });
@@ -419,9 +520,18 @@ async function checkStalledCorrection(page, media) {
   for (const cancel of [false, true]) {
     await page.click('#play');
     await eventually(async () => await playing(page) && (await clocks(page))[0] > 3.5, 'both advancing');
-    await videos(page).evaluateAll(([a,b]) => { b.currentTime = a.currentTime - 1.5 - .23; });
+    await videos(page).evaluateAll(([a,b]) => {
+      const clock = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+      const lag = b.currentTime - (a.currentTime - 1.5) + .23;
+      Object.defineProperty(b, 'currentTime', {
+        configurable: true,
+        get() { return clock.get.call(b) - lag; },
+        set(value) { clock.set.call(b, value + lag); }
+      });
+    });
     await eventually(async () => await page.isVisible('#notice:not(.error)') &&
-      await videos(page).evaluateAll(([a,b]) => a.paused && !b.paused && Object.hasOwn(b, 'currentTime')),
+      await videos(page).evaluateAll(([a,b]) => a.paused && !b.paused &&
+        Object.getOwnPropertyDescriptor(b, 'currentTime')?.writable),
       'only A waits for B to finish decoding');
     if (cancel) await page.click('#play');
     await videos(page).last().evaluate(v => {
@@ -443,6 +553,29 @@ async function checkStalledCorrection(page, media) {
     }
     assert.ok(!await page.isVisible('#notice'));
   }
+}
+
+async function checkBufferRetry(page) {
+  // A paused decoder can keep the current frame but never request the next.
+  // Expose native readiness only after a fresh seek at the held position.
+  await videos(page).evaluateAll(([a, b]) => {
+    Object.defineProperty(b, 'readyState', { configurable: true, value: b.HAVE_CURRENT_DATA });
+    b.dispatchEvent(new Event('waiting'));
+    const held = b.currentTime;
+    window.bufferRetry = null;
+    const arm = () => b.addEventListener('seeking', () => {
+      window.bufferRetry = { held, target: b.currentTime, paused: a.paused && b.paused };
+      delete b.readyState;
+    }, { once: true });
+    // Aligning the two clocks at the start of the wait may itself seek B.
+    if (b.seeking) b.addEventListener('seeked', arm, { once: true });
+    else arm();
+  });
+  await eventually(() => page.evaluate(() => !!window.bufferRetry), 'refresh the held frame when buffering stalls');
+  const { held, target, paused } = await page.evaluate(() => window.bufferRetry);
+  assert.ok(paused && Math.abs(held - target) < .012, 'retry without advancing either video');
+  await eventually(async () => await playing(page) && !await page.isVisible('#notice') &&
+    (await clocks(page))[1] > held + .05, 'resume both after the blocked decoder recovers');
 }
 
 async function checkRecovery(page, media) {
@@ -471,6 +604,7 @@ async function checkRecovery(page, media) {
     return x > 2.55 && Math.abs(y-x-9.2) < .10 && await playing(page) && await settled(page);
   }, 'drift corrected with the offset intact');
 
+  await checkBufferRetry(page);
   const waitOnB = async () => {
     await videos(page).last().evaluate(v => {
       Object.defineProperty(v, 'readyState', {configurable:true, value:2});
@@ -542,6 +676,7 @@ async function checkRecovery(page, media) {
         assert.equal(await videos(page).count(),0);
         await checkOpening(page,media);
         await load(page,[media.a,media.b]);
+        await checkHelpDuringPlayback(page,variant);
         await checkPrecision(page);
         await checkTransport(page);
         await checkLoop(page);
@@ -552,7 +687,7 @@ async function checkRecovery(page, media) {
         await checkStalledCorrection(page,media);
         await checkComparison(page,media);
         verify();
-        console.log(engine,variant,'offline sample, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, drift correction without restart, stalled decoder recovery, fullscreen, pinned reference, overlay, gestures and PNG export passed');
+        console.log(engine,variant,'offline sample, Help pause, public version copy and fallback, direct controls, time entry, native playback, alignment, seeking, repeat, recovery, drift correction without restart, stalled decoder recovery, fullscreen, pinned reference, overlay, gestures and PNG export passed');
       } finally { await page.close(); }
     }
   } finally { await browser.close(); }

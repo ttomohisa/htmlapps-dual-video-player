@@ -203,6 +203,9 @@ $wrapper = @"
       document.open("text/html", "replace");
       document.write(html);
       document.close();
+      // The payload stays byte-identical to the readable build, even if renamed.
+      const info = document.querySelector("[data-bk-info]");
+      if (info) info.dataset.variant = "Self-extracting HTML";
     };
 
     unpack().catch(fail);

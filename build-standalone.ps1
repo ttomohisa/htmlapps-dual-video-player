@@ -340,11 +340,11 @@ foreach ($dependency in $dependencies) {
   }
 }
 
-# Original practice clips and their poster use the same offline asset loader.
+# The two skate clips and their poster use the same offline asset loader.
 # Report their sizes separately from third-party packages and license notices.
 $sampleAssets = [ordered]@{}
 $sampleManifest = @()
-foreach ($key in @("bounce-A.mp4", "bounce-B.mp4", "bounce-A.webm", "bounce-B.webm", "bounce.webp")) {
+foreach ($key in @("kickflip.mp4", "ollie.mp4", "kickflip.webm", "ollie.webm", "skate.webp")) {
   $samplePath = Join-Path $Root "assets\sample\$key"
   $bytes = [System.IO.File]::ReadAllBytes($samplePath)
   if (-not $bytes.Length) { throw "Empty sample file: $key" }
@@ -404,7 +404,7 @@ $manifest = [ordered]@{
 
 Write-Step "Generating standalone HTML"
 $template = [System.IO.File]::ReadAllText($TemplatePath, [System.Text.Encoding]::UTF8)
-$template = & (Join-Path $Root 'scripts/expand-app-info.ps1') -Template $template -Timestamp $manifest.generatedAtUtc
+$template = & (Join-Path $Root 'scripts/expand-app-info.ps1') -Template $template -Timestamp $manifest.generatedAtUtc -Variant 'HTML'
 $assetBundleJson = ConvertTo-SafeJson $assetBundle 50
 $replacements = [ordered]@{
   "__APP_CONFIG_JSON__" = ConvertTo-SafeJson $appConfig 20

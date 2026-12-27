@@ -95,6 +95,67 @@ test('A slow decoder can catch up without chasing its own seek delay', () => {
   assert.equal(slots[1].video.playbackRate, 1);
 });
 
+test('A decoder that stalls briefly on rate changes settles after one adjustment', () => {
+  for (const [audio, follower, initial] of [['A', 1, .18], ['B', 0, .18], ['mute', 1, -.18]]) {
+    const { slots, tick, moves, holds, pauses } = syncFixture(audio);
+    const rates = [];
+    let rate = 1, wait = 0, gap = initial;
+    Object.defineProperty(slots[follower].video, 'playbackRate', {
+      get() { return rate; },
+      set(value) {
+        rates.push(value);
+        rate = value;
+        // The follower loses 75ms both when correcting and when restoring 1x.
+        wait = 75;
+      }
+    });
+    for (let ms = 0; ms <= 6000; ms += 25) {
+      if (ms) {
+        gap += .025 * (wait > 0 ? 1 : 1 - rate);
+        wait = Math.max(0, wait - 25);
+      }
+      tick(ms, gap);
+    }
+    assert.deepEqual(rates, [1 + Math.sign(initial) * .16, 1]);
+    assert.ok(Math.abs(gap) < .060);
+    assert.deepEqual(moves, []);
+    assert.deepEqual(holds, []);
+    assert.deepEqual(pauses, []);
+  }
+});
+
+test('A small delay after a seek gets a new rate adjustment before another seek', () => {
+  const { slots, tick, moves, state } = syncFixture();
+  // A seek can finish between two animation callbacks. Its former delay
+  // should not immediately force another seek for the remaining small gap.
+  for (let ms = 0; ms <= 3200; ms += 50) tick(ms, .55);
+  assert.equal(moves.length, 4);
+  assert.equal(state.notice.key, 'syncing');
+  tick(3250, .11);
+  assert.equal(slots[1].video.playbackRate, 1, 'observe the new gap before correcting');
+  tick(3450, .095);
+  assert.equal(slots[1].video.playbackRate, 1.08);
+  tick(4450, .015);
+  assert.equal(slots[1].video.playbackRate, 1);
+  assert.equal(moves.length, 4);
+  assert.equal(state.notice, null);
+});
+
+test('A supported but ineffective rate correction still falls back to a single seek', () => {
+  const { slots, tick, moves } = syncFixture();
+  let ms = 0;
+  while (!moves.length && ms < 3300) {
+    tick(ms, .12);
+    ms += 50;
+  }
+  tick(ms, .12);
+  assert.equal(slots[1].video.playbackRate, 1);
+  assert.equal(moves.length, 1);
+  assert.equal(moves[0][0], 'B');
+  tick(ms + 100, .005);
+  assert.equal(moves.length, 1);
+});
+
 test('When correction stalls the decoder, only the leading video waits for it', () => {
   for (const [leader, follower] of [['A',1], ['B',0]]) {
     const { tick, slots, job, state, moves, pauses, holds } = syncFixture(leader);
@@ -128,6 +189,27 @@ test('A seek preserves alignment and cannot stack up while decoding or repeat on
   assert.deepEqual(holds, []);
   tick(4600);
   assert.equal(state.notice, null);
+});
+
+test('A slow correction seek parks only the leader after 180ms without progress', () => {
+  for (const [audio, follower] of [['A', 1], ['B', 0]]) {
+    const { tick, slots, job, moves, holds, pauses } = syncFixture(audio);
+    tick(0, .55);
+    tick(200, .55);
+    assert.equal(moves.length, 1);
+    const peer = slots[follower];
+    peer.video.seeking = true;
+    peer.video.currentTime = moves[0][1];
+    tick(210, 0, follower);
+    tick(390, 0, follower);
+    assert.deepEqual(pauses, [], 'normal seek latency does not stop playback');
+    tick(391, 0, follower);
+    assert.equal(job.phase, 'catchingUp');
+    assert.equal(job.follower, peer);
+    assert.deepEqual(pauses, [audio]);
+    assert.deepEqual(holds, []);
+    assert.equal(moves.length, 1, 'no additional seek during decoding');
+  }
 });
 
 test('Fallback corrects drift when a browser rejects intermediate speeds', () => {
