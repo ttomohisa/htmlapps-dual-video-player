@@ -415,12 +415,25 @@ async function checkDrift(page, media) {
   await videos(page).evaluateAll(vs => {
     window.starts = [0, 0];
     window.stops = [0, 0];
+    window.seekWaits = [0, 0];
+    const anchors = vs.map(v => v.currentTime);
     vs.forEach((v, i) => {
       const play = v.play.bind(v);
       v.play = async () => {
         window.starts[i]++;
         if (i === 1) await new Promise(resolve => setTimeout(resolve, 180));
         return play();
+      };
+      // A busy decoder can still be seeking when the 180ms stall guard
+      // fires. Record the actual decoder state before the pause event queues.
+      const pause = v.pause.bind(v);
+      v.pause = () => {
+        const peer = vs[1 - i];
+        const lead = (v.currentTime - anchors[i]) - (peer.currentTime - anchors[1 - i]);
+        if (!v.paused && !v.muted && !peer.paused && peer.muted && peer.seeking && lead > .1) {
+          window.seekWaits[i]++;
+        }
+        return pause();
       };
       v.addEventListener('pause', () => window.stops[i]++);
     });
@@ -431,6 +444,8 @@ async function checkDrift(page, media) {
   }, 'delayed clips converge and keep playing with their anchors');
   await page.click('#play');
   await together(5.35);
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.stops]), [[1, 1], [0, 0]],
+    'a delayed start alone never restarts either decoder');
 
   // Force repeated errors in both directions, then switch which clock leads.
   // A seek can emit another "playing" event without a second play() call.
@@ -441,7 +456,9 @@ async function checkDrift(page, media) {
   await page.click('[data-slot=B] .speaker');
   await videos(page).first().evaluate(v => { v.currentTime -= .48; });
   await together(5.35);
-  assert.deepEqual(await page.evaluate(() => [window.starts, window.stops]), [[1, 1], [0, 0]]);
+  const [starts, stops, waits] = await page.evaluate(() => [window.starts, window.stops, window.seekWaits]);
+  assert.deepEqual(stops, waits, 'only a leader waiting for a still-seeking peer may pause');
+  assert.deepEqual(starts, waits.map(n => 1 + n), 'resume the waiting leader exactly once, never restart the pair');
   assert.deepEqual(await audio(page), [false, true]);
   assert.ok(!await page.isVisible('#notice'));
   await page.click('#play');
@@ -464,7 +481,7 @@ async function checkDrift(page, media) {
   await eventually(async () => await page.isVisible('#notice') && await paused(page), 'slow B start holds A');
   await page.evaluate(() => window.releaseStart());
   await together(3.5);
-  assert.deepEqual(await page.evaluate(() => window.starts), [3, 2]);
+  assert.deepEqual(await page.evaluate(() => window.starts), [starts[0]+2, starts[1]+1]);
   assert.ok(!await page.isVisible('#notice'));
   await page.click('#play');
 }

@@ -130,6 +130,27 @@ test('A seek preserves alignment and cannot stack up while decoding or repeat on
   assert.equal(state.notice, null);
 });
 
+test('A slow correction seek parks only the leader after 180ms without progress', () => {
+  for (const [audio, follower] of [['A', 1], ['B', 0]]) {
+    const { tick, slots, job, moves, holds, pauses } = syncFixture(audio);
+    tick(0, .55);
+    tick(200, .55);
+    assert.equal(moves.length, 1);
+    const peer = slots[follower];
+    peer.video.seeking = true;
+    peer.video.currentTime = moves[0][1];
+    tick(210, 0, follower);
+    tick(390, 0, follower);
+    assert.deepEqual(pauses, [], 'normal seek latency does not stop playback');
+    tick(391, 0, follower);
+    assert.equal(job.phase, 'catchingUp');
+    assert.equal(job.follower, peer);
+    assert.deepEqual(pauses, [audio]);
+    assert.deepEqual(holds, []);
+    assert.equal(moves.length, 1, 'no additional seek during decoding');
+  }
+});
+
 test('Fallback corrects drift when a browser rejects intermediate speeds', () => {
   const { tick, slots, moves } = syncFixture();
   let attempts = 0;
