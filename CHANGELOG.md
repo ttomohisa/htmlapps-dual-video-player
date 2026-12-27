@@ -9,6 +9,7 @@
 - Confirm the start of PNG downloads without moving the controls or dismissing Undo.
 - Show app and license information offline in Help and in the desktop footer. Include the HTML variant in copied build details and allow manual copying when clipboard access is denied.
 - Add a Windows launcher and an English screenshot. Verify the checked-in source ZIP and test preview verification and cleanup.
+- Use the Node.js 24 version of the artifact download action for WebKit tests and release publishing.
 
 ## 1.0.0
 
