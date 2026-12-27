@@ -3418,11 +3418,23 @@
         // Limit time without shared progress, not the number of prior waits.
         const now = performance.now();
         const last = bound(Math.min(...slots.map(localTime)));
-        const wait = current.wait || { since: now, time: last };
+        const wait = current.wait || { since: now, time: last, retried: new Set() };
         if (now - wait.since >= stallTimeout) return failRun('stalled');
         stop(false);
         setPairTime(last);
         beginRun(null, { ...wait, slot: s.id });
+      }
+
+      function retryBufferedFrames(job) {
+        // A paused decoder can stay at HAVE_CURRENT_DATA indefinitely. Seeking
+        // to the held frame asks it for more data without advancing either clip.
+        for (const s of job.targets) {
+          const video = s.video;
+          if (!video.paused || video.seeking || video.ended ||
+              video.readyState !== video.HAVE_CURRENT_DATA || job.wait.retried.has(s)) continue;
+          job.wait.retried.add(s);
+          video.currentTime = state.anchors[s.index] + state.time;
+        }
       }
 
       function restoreRate(sync) {
@@ -3550,6 +3562,9 @@
             return;
           }
           const pending = job.targets.find(s => s.video.seeking || s.video.readyState < (job.wait ? 3 : 2));
+          if (job.phase === 'preparing' && pending && job.wait && now - job.since >= 500) {
+            retryBufferedFrames(job);
+          }
           if (job.phase === 'starting' && job.solo === null && !job.parked &&
               job.started.size === 1 && now - job.since > 400) {
             const [early] = job.started;

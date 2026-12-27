@@ -555,6 +555,29 @@ async function checkStalledCorrection(page, media) {
   }
 }
 
+async function checkBufferRetry(page) {
+  // A paused decoder can keep the current frame but never request the next.
+  // Expose native readiness only after a fresh seek at the held position.
+  await videos(page).evaluateAll(([a, b]) => {
+    Object.defineProperty(b, 'readyState', { configurable: true, value: b.HAVE_CURRENT_DATA });
+    b.dispatchEvent(new Event('waiting'));
+    const held = b.currentTime;
+    window.bufferRetry = null;
+    const arm = () => b.addEventListener('seeking', () => {
+      window.bufferRetry = { held, target: b.currentTime, paused: a.paused && b.paused };
+      delete b.readyState;
+    }, { once: true });
+    // Aligning the two clocks at the start of the wait may itself seek B.
+    if (b.seeking) b.addEventListener('seeked', arm, { once: true });
+    else arm();
+  });
+  await eventually(() => page.evaluate(() => !!window.bufferRetry), 'refresh the held frame when buffering stalls');
+  const { held, target, paused } = await page.evaluate(() => window.bufferRetry);
+  assert.ok(paused && Math.abs(held - target) < .012, 'retry without advancing either video');
+  await eventually(async () => await playing(page) && !await page.isVisible('#notice') &&
+    (await clocks(page))[1] > held + .05, 'resume both after the blocked decoder recovers');
+}
+
 async function checkRecovery(page, media) {
   await load(page, [media.b, media.a]);
   await align(page, 3.2, 12.4);
@@ -581,6 +604,7 @@ async function checkRecovery(page, media) {
     return x > 2.55 && Math.abs(y-x-9.2) < .10 && await playing(page) && await settled(page);
   }, 'drift corrected with the offset intact');
 
+  await checkBufferRetry(page);
   const waitOnB = async () => {
     await videos(page).last().evaluate(v => {
       Object.defineProperty(v, 'readyState', {configurable:true, value:2});

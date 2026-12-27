@@ -44,6 +44,8 @@ Opening Help uses the same pause path as leaving the tab. It cancels pending pla
 
 Start both videos in the user gesture. If one start is slow, pause and rewind the one that started first while leaving the pending start intact. A real buffering event or loss of both time and frame progress can still hold both at their last shared position. Missing frame callbacks alone are inconclusive, especially in Overlay. A 12-second timeout covers starts and waits without shared progress. Each run has its own identity so a pause, replacement or new run cancels any pending resume.
 
+While paused for buffering, a decoder can stay at `HAVE_CURRENT_DATA` without fetching the next frame. After 500 ms, seek that video to its held position once to prompt decoding. Skip a video that is already seeking or has ended. The retry belongs to the current wait, shares its deadline and leaves both alignment points intact.
+
 ## Comparison and local images
 
 Each source owns its native video, object URL, generation counter, mirror flag and framing. A pin names a source and the time to preserve on replacement of its partner. Time alignment and playback still operate on the shared range. Removing or replacing a source clears the loop and invalidates any pending capture. The surviving decoder immediately seeks to its pinned time or zero, so a failed replacement cannot leave an old position on screen.
