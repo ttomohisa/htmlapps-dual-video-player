@@ -27,14 +27,16 @@ def edit(source, digest, name, start, wide, close, curves):
         f"[v]{wide},{SCALE}[wide];[z]{close},{SCALE},setpts=2*PTS,fps=24[close];"
         "[wide][close]concat=n=2:v=1:a=0,fps=24,format=yuv420p,split[mp4v][webmv];"
     )
-    # 48 kHz gives 2,000 samples per frame. Leave room for Opus padding
-    # in the final fade so both containers report a three-second timeline.
+    # 48 kHz gives 2,000 samples per frame. Some decoders count the 1,024
+    # AAC priming samples or Opus padding in the media duration. Take that
+    # space out of the fade, keeping the landing and the 3.00 s end fixed.
     audio = (
         f"[0:a]aresample=48000,atrim=start_sample={start*2000}:end_sample={(start+24)*2000},"
         "asetpts=PTS-STARTPTS,highpass=f=100,afade=t=in:d=0.018,afade=t=out:st=0.95:d=0.05,asplit[s][t];"
         "[t]asetrate=24000,aresample=48000,volume=-1dB[slow];"
         "[s][slow]concat=n=2:v=0:a=1,alimiter=limit=0.725:attack=2:release=34:level=false:latency=true,"
-        "asplit[mp4a][b];[b]atrim=duration=2.992[webma]"
+        "asplit[a][b];[a]afade=t=out:st=2.94:d=0.038,atrim=end_sample=142976[mp4a];"
+        "[b]atrim=duration=2.992[webma]"
     )
     credit = [
         "-map_metadata", "-1", "-metadata", "artist=Medvedev",
@@ -50,7 +52,7 @@ def edit(source, digest, name, start, wide, close, curves):
         "-g", "24", "-threads", "3", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", OUTPUT / f"{name}.mp4",
         "-map", "[webmv]", "-map", "[webma]", *credit,
         "-c:v", "libvpx", "-quality", "best", "-crf", "18", "-b:v", "780k",
-        "-g", "24", "-threads", "3", "-c:a", "libopus", "-b:a", "48k", OUTPUT / f"{name}.webm",
+        "-g", "24", "-threads", "3", "-c:a", "libopus", "-b:a", "48k", "-fflags", "+bitexact", OUTPUT / f"{name}.webm",
     )
 
 

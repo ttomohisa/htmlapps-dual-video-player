@@ -25,7 +25,8 @@ async function checkOpening(page, media) {
   assert.match(names[0], /^kickflip\.(mp4|webm)$/);
   assert.equal(names[1], names[0].replace('kickflip', 'ollie'));
   assert.ok(await videos(page).evaluateAll(vs => vs.every(v =>
-    v.videoWidth === 704 && v.videoHeight === 396 && Math.abs(v.duration - 3) < .025)));
+    v.videoWidth === 704 && v.videoHeight === 396 && v.duration.toFixed(2) === '3.00')),
+    'audio padding must not extend the 3.00 s sample timeline');
   const sampleUrls = await videos(page).evaluateAll(vs => vs.map(v => v.src));
   assert.deepEqual(await audio(page), [true, false]);
   await page.locator('.media-stage').first().click();
