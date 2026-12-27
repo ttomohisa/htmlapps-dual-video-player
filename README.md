@@ -4,7 +4,7 @@ Play two local videos together and line up the moments you want to compare in th
 
 [日本語](README.ja.md) · [Standalone HTML](dual-video-player.html) · [Phone view](assets/screenshot-mobile.png) · [Overlay view](assets/screenshot-overlay.png)
 
-![Comparing how high two basketballs bounce 1.50 seconds after each touches the floor](assets/screenshot-en.png)
+![A kickflip and an ollie paused in midair to compare the positions of the boards and feet](assets/screenshot-en.png)
 
 ## Features
 
@@ -16,7 +16,7 @@ Play two local videos together and line up the moments you want to compare in th
 
 ## How to compare two clips
 
-To try the player, save and open [the HTML](dual-video-player.html). Select **Try sample videos** and **Play both** to compare how high two balls bounce after they hit the floor.
+Save and open [the HTML](dual-video-player.html). Select **Try sample videos** and **Play both**. Watch the board flip under the skater in A (kickflip) and stay grip-side up in B (ollie). After the first second, both clips replay the footwork in slow motion.
 
 1. Select two files with **Choose videos** or pick one and choose **Add another video**. On desktop, you can drop both together. On a phone, try **Choose from files** if a video is missing.
 2. Select **Play both** or tap either video. Use the shared timeline to move both together. Both stop when either ends.
@@ -29,7 +29,7 @@ Use **Undo** immediately after aligning to restore your previous settings. Ctrl+
 ### Comparing the two views
 
 - **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. Replacing or removing a clip clears the loop. An unpinned video returns to its first frame even if the new file cannot be opened.
-- **Match direction and size.** In the sample, choose **Mirror** in B’s **…** menu, then select **Overlay** to line up the court. Drag to move a clip, pinch or use **+** and **−** to zoom, and tap the percentage to reset both size and position.
+- **Match direction and size.** In the sample, choose **Mirror** in B’s **…** menu so both skaters move to the right. Select **Overlay** and line up the boards just before takeoff. Drag to move a clip, pinch or use **+** and **−** to zoom, and tap the percentage to reset both size and position.
 - **See the difference.** Set the mix under the overlay. Tap **A** or **B** for a solo view and tap again to restore your mix. **Alternate** switches every second.
 - **Save one picture.** Choose **Save comparison image** from either **…** menu. Check the preview and filename, then select **Save PNG**. The picture omits controls and source filenames.
 
@@ -81,7 +81,7 @@ To refresh the [source ZIP](htmlapps-template.zip), stage new source files and s
 
 ## License
 
-[MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+The app uses the [MIT License](LICENSE). The samples and screenshots use edited footage from [Kickflip](https://commons.wikimedia.org/wiki/File:Kickflip.ogv) and [Ollie 1](https://commons.wikimedia.org/wiki/File:Ollie_1.ogv) by Medvedev, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). See [credits and terms](THIRD_PARTY_NOTICES.md) before sharing comparisons that include the sample footage.
 
 ## Version and licensing
 

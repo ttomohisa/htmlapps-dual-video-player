@@ -5,6 +5,7 @@ const { engine, launch, variants, url, watch, fixtures, eventually, load, clocks
 const config=require('../app.config.json');
 const fs=require('node:fs');
 const license=fs.readFileSync(path.resolve(__dirname,'../LICENSE'),'utf8').trim();
+const sampleLicense=fs.readFileSync(path.resolve(__dirname,'../licenses/CC-BY-SA-3.0.txt'),'utf8').trim().replace(/\r\n/g,'\n');
 const repositoryUrl='https://github.com/'+config.repository.owner+'/'+config.repository.name;
 
 async function checkShell(page){
@@ -36,7 +37,21 @@ async function checkHelp(page,language){
   assert.equal(await about.locator('#appLicense').textContent(),'MIT License');
   const built=await page.evaluate(()=>window.StandaloneAssets.manifest.generatedAtUtc);
   assert.equal(await about.locator('#builtAt').textContent(),built.slice(0,16).replace('T',' ')+' UTC');
-  assert.equal(await about.locator('#thirdParty').isVisible(),await page.evaluate(()=>window.StandaloneAssets.manifest.dependencies.length>0));
+  const credits=about.locator('#thirdParty');
+  assert.equal(await credits.locator(':scope > summary').textContent(),
+    language==='ja'?'サンプル動画の出典とライセンス':'Sample video credits and license');
+  await credits.locator(':scope > summary').press('Enter');
+  assert.equal(await credits.locator('#thirdPartyText').isVisible(),await page.evaluate(()=>window.StandaloneAssets.manifest.dependencies.length>0));
+  const attribution=await credits.innerText();
+  for(const item of ['Medvedev','File:Kickflip.ogv','File:Ollie_1.ogv','https://creativecommons.org/licenses/by-sa/3.0/']){
+    assert.ok(attribution.includes(item),'offline footage credits include '+item);
+  }
+  await credits.locator('details > summary').last().press('Enter');
+  const terms=credits.locator('details > pre');
+  assert.ok(await terms.isVisible());
+  assert.equal((await terms.textContent()).trim(),sampleLicense);
+  assert.ok(await help.locator('.dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth),'offline credits fit the dialog');
+  await credits.locator(':scope > summary').press('Enter');
   const disclosure=about.locator('.license-details > summary').first();
   await disclosure.press('Space');
   const licenseText=about.locator('#appLicenseText');
@@ -161,6 +176,10 @@ async function exerciseLayout(browser, width, height) {
       assert.equal(await page.locator('#pickFiles').isVisible(), width <= 820);
       assert.equal(await page.locator('#pairPicker .drop-hint').isVisible(), width > 820);
       assert.equal(await page.locator('.local-badge').isVisible(), width > 820);
+      assert.match(await page.locator('#sample').getAttribute('aria-label'),
+        language==='ja'?/サンプルで試す.*キックフリップ.*オーリー/:/Try sample videos.*kickflip.*ollie/);
+      assert.ok(await page.locator('#sample').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),
+        'sample visible without scrolling at '+width+'x'+height+' '+language);
       await checkChrome(page,language);
       await checkLayout(page, language + ' empty ' + width);
       await checkHelp(page, language);

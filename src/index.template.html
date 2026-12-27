@@ -828,6 +828,10 @@
     }
 
     @media (min-width: 541px) and (max-height: 510px) and (orientation: landscape) {
+      #pairPicker { display: grid; grid-template-columns: 1fr min(40%, 240px); align-items: center; gap: 12px; }
+      .batch { padding-block: 12px; }
+      #sample { flex-direction: column; gap: 6px; margin: 0; padding: 8px; border: 0; }
+      .sample-image { width: min(100%, 170px); }
       .view-options .segments { padding-block: 0; }
       .view-options .button { min-width: 44px; padding-inline: 8px; }
       .timeline { display: flex; align-items: center; gap: 14px; padding: 0; }
@@ -1219,8 +1223,8 @@
           <span class="hint" data-i18n="twoAtOnce"></span>
           <button type="button" class="button quiet media-fallback" id="pickFiles" data-icon="file"><span data-i18n="chooseFiles"></span></button>
         </div>
-        <button type="button" id="sample">
-          <span class="sample-image"><img alt="" width="512" height="144"></span>
+        <button type="button" id="sample" data-i18n-aria-label="sampleLabel">
+          <span class="sample-image"><img alt="" width="480" height="200"></span>
           <span class="sample-action" data-icon="play"><span data-i18n="trySample"></span></span>
         </button>
       </div>
@@ -1393,6 +1397,7 @@
         <li data-i18n="helpStep3"></li>
         <li data-i18n="helpLayout"></li>
       </ol>
+      <p data-i18n="helpSample"></p>
       <h3 data-i18n="helpAlignTitle"></h3>
       <ol>
         <li data-i18n="helpAlign1"></li>
@@ -1434,9 +1439,10 @@
           <summary data-i18n="licenseTextTitle">ライセンス全文</summary>
           <pre class="license-text" id="appLicenseText"><!--BK:ORIGINAL--></pre>
         </details>
-        <details class="license-details" id="thirdParty" hidden>
-          <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
-          <pre class="license-text" id="thirdPartyText"></pre>
+        <details class="license-details bk-rights" id="thirdParty">
+          <summary data-i18n="thirdPartyTitle">サンプル動画の出典とライセンス</summary>
+          <pre class="license-text" id="thirdPartyText" hidden></pre>
+          <!--BK:NOTICES-->
         </details>
         <div data-bk-info data-name="<!--BK:NAME-->" data-version="<!--BK:VERSION-->" data-built="<!--BK:TIME-->" data-revision="<!--BK:REV-->" data-variant="<!--BK:VARIANT-->">
           <p class="bk-credit"><!--BK:CREDIT--></p>
@@ -1682,13 +1688,14 @@
           "appLicense": "ライセンス",
           "builtAt": "生成日時",
           "licenseTextTitle": "ライセンス全文",
-          "thirdPartyTitle": "使用ライブラリ・ライセンス",
+          "thirdPartyTitle": "サンプル動画の出典とライセンス",
           "helpBasicsTitle": "再生と音声",
           "helpStep1": "動画を2本選びます。スマホで見つからないときは「ファイルから選択」を使います。",
           "helpStep2": "「同時再生」か映像を押すと、2本が一緒に動きます。もう一度押すと止まります。丸い矢印で1秒ずつ戻したり進めたりできます。",
           "helpStep3": "聞きたい方のスピーカーを押します。もう一度押すと消音になります。動画の変更や取り外しは各動画の「…」からできます。",
+          "helpSample": "「サンプルで試す」では、ジャンプの後に足元をスローで再生します。Bの「…」で「左右反転」を選ぶと、2人の進む向きがそろいます。",
           "helpAlignTitle": "撮り始めが違うとき",
-          "helpAlign1": "「位置合わせ」を開き、ボールが床に触れるところなど、同じ瞬間で1本ずつ止めます。0.05秒ずつ動かすボタンは長押しもできます。",
+          "helpAlign1": "「位置合わせ」を開き、ジャンプの着地など、同じ瞬間で1本ずつ止めます。0.05秒ずつ動かすボタンは長押しもできます。",
           "helpAlign2": "時刻が分かれば、動画の上の数字を押して「12.4」や「1:02.5」と入力できます。「ここでそろえる」を押すと、そこが基準になります。",
           "helpAlign3": "「2秒前から再生」で少し前から見直せます。「両方を先頭に戻す」で基準とリピート区間を解除できます。",
           "helpLoop": "「ここから」「ここまで」で0.3秒以上の区間を指定すると、リピートがオンになります。区間の外へ移動するとオフになり、「繰り返す」で同じ区間に戻れます。",
@@ -1702,6 +1709,7 @@
           "helpPrecision": "どちらかが終わると2本とも止まります。続きは「位置合わせ」で1本ずつ確認できます。フレーム単位の同期は保証されません。",
           "helpMobile": "端末によって2本同時の再生や音声、全画面に制限があります。高解像度で止まる場合は解像度の低い動画をお試しください。ヘルプを開くかタブを離れると一時停止します。",
           "trySample": "サンプルで試す",
+          "sampleLabel": "サンプルで試す（キックフリップとオーリー、各3秒）",
           "endSample": "サンプルを閉じる",
           "replaceBoth": "2本とも選び直す",
           "replaceBothFiles": "2本ともファイルから選択",
@@ -1836,13 +1844,14 @@
           "appLicense": "License",
           "builtAt": "Built at",
           "licenseTextTitle": "Full license text",
-          "thirdPartyTitle": "Third-party libraries and licenses",
+          "thirdPartyTitle": "Sample video credits and license",
           "helpBasicsTitle": "Playback and audio",
           "helpStep1": "Choose two videos. On a phone, try Choose from files if a video is missing.",
           "helpStep2": "Select Play both or tap either video. Tap again to pause. The curved arrows move both videos by one second.",
           "helpStep3": "Tap a speaker to hear that video. Tap it again to mute. Use … to replace or remove a video.",
+          "helpSample": "The sample videos show each jump, then replay the footwork in slow motion. Choose Mirror in B’s … menu to make both skaters travel in the same direction.",
           "helpAlignTitle": "When the recordings start at different times",
-          "helpAlign1": "Select Align. Pause each video at the same event, such as a ball hitting the floor. Tap or hold the 0.05 s buttons to fine-tune.",
+          "helpAlign1": "Select Align. Pause each video at the same event, such as the landing after a jump. Tap or hold the 0.05 s buttons to fine-tune.",
           "helpAlign2": "If you know the times, tap the numbers above a video and enter seconds or a time such as 1:02.5. Select Align here to set the sync point.",
           "helpAlign3": "Use Play from 2s before to review the lead-in. Match starts clears the sync point and loop.",
           "helpLoop": "Set start and Set end turn on Repeat for a range of at least 0.3 seconds. Moving outside pauses the loop. Select Repeat to use it again.",
@@ -1856,6 +1865,7 @@
           "helpPrecision": "Both stop when either ends. Watch the rest separately in Align. Frame-perfect sync is not guaranteed.",
           "helpMobile": "Some devices limit simultaneous playback, audio or full screen. Try lower-resolution files if playback stalls. Opening Help or leaving the tab pauses playback.",
           "trySample": "Try sample videos",
+          "sampleLabel": "Try sample videos (kickflip and ollie, 3 seconds each)",
           "endSample": "Close sample",
           "replaceBoth": "Replace both videos",
           "replaceBothFiles": "Replace both from files",
@@ -2028,8 +2038,8 @@
       $('#builtAt').textContent = BUILD_MANIFEST.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
       if (BUILD_MANIFEST.dependencies.length) {
         const packages = BUILD_MANIFEST.dependencies.map(dep => [dep.package, dep.version, dep.license].filter(Boolean).join(' '));
-        $('#thirdPartyText').textContent = [packages.join('\n'), BUILD_MANIFEST.thirdPartyNotices].filter(Boolean).join('\n\n');
-        $('#thirdParty').hidden = false;
+        $('#thirdPartyText').textContent = packages.join('\n');
+        $('#thirdPartyText').hidden = false;
       }
       // Shared popover behavior from components/popover-menu.html.
       (() => {
@@ -2106,7 +2116,7 @@
       const toast = $('#appToast');
       const play = $('#play');
       const sample = $('#sample');
-      const poster = getAsset('sample', 'bounce.webp');
+      const poster = getAsset('sample', 'skate.webp');
       sample.querySelector('img').src = 'data:' + poster.mime + ';base64,' + poster.base64;
       const ids = ['A', 'B'];
       const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -3200,8 +3210,8 @@
       // Decode the practice clips only on request. They follow exactly the
       // same file, error-handling and object URL lifecycle as a local selection.
       function loadSample(format, retry = true) {
-        const files = ids.map(id => {
-          const name = 'bounce-' + id + '.' + format;
+        const files = ['kickflip', 'ollie'].map(trick => {
+          const name = trick + '.' + format;
           return new File([StandaloneAssets.bytes('sample', name)], name, { type: 'video/' + format });
         });
         const { layout, audio, speed } = state;

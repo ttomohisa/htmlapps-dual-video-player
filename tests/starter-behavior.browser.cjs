@@ -13,15 +13,29 @@ const seek = (p, n) => p.locator('#seek').fill(String(n));
 async function checkOpening(page, media) {
   assert.equal(await page.locator('#pairPicker button:visible').count(), 2, 'one picker plus the sample on desktop');
   assert.ok(!(await page.isVisible('#pair')));
+  assert.deepEqual(await page.locator('#sample img').evaluate(async img => {
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  }), [480, 200], 'the offline thumbnail decodes before loading the videos');
+  assert.equal(await videos(page).count(), 0);
   await page.click('#sample');
   await eventually(() => settled(page), 'offline sample decoded');
   assert.ok(await paused(page));
+  const names = await page.locator('.slot .file-name').allTextContents();
+  assert.match(names[0], /^kickflip\.(mp4|webm)$/);
+  assert.equal(names[1], names[0].replace('kickflip', 'ollie'));
+  assert.ok(await videos(page).evaluateAll(vs => vs.every(v =>
+    v.videoWidth === 704 && v.videoHeight === 396 && Math.abs(v.duration - 3) < .025)));
   const sampleUrls = await videos(page).evaluateAll(vs => vs.map(v => v.src));
   assert.deepEqual(await audio(page), [true, false]);
   await page.locator('.media-stage').first().click();
   await eventually(async () => await playing(page) && (await clocks(page)).every(t => t > .1), 'play from image');
   await page.locator('.media-stage').last().click();
   assert.ok(await paused(page), 'either video pauses the pair');
+  await seek(page, 1.87);
+  await expectTimes(page, 1.87, 1.87);
+  await seek(page, .44);
+  await expectTimes(page, .44, .44);
   await page.selectOption('#speed', '0.25');
   await page.click('[data-slot=A] .speaker');
   await page.check('[name=layout][value=column]');

@@ -3,6 +3,12 @@
   "licenseHeading": "MIT License",
   "copyright": "Copyright (c) 2026 ttomohisa",
   "repository": "",
-  "includeNotices": false,
-  "bundled": []
+  "includeNotices": true,
+  "bundled": [
+    {
+      "name": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+      "file": "licenses/CC-BY-SA-3.0.txt",
+      "sha256": "075dad5e5fc96c27014fabc269f4f5732909cffd178a486f546d982b6cf86b74"
+    }
+  ]
 }

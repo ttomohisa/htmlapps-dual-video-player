@@ -11,7 +11,8 @@ dependencies.json            Exact npm packages, assets, and update policy
 dependencies.lock.json       Committed tarball SHA-256 lock
 components/                   Reusable source snippets copied/adapted into apps
 src/index.template.html      Editable application source
-assets/sample/               Original basketball clips and preview for offline practice
+assets/sample/               Skateboarding clips and thumbnail for offline practice
+scripts/prepare-samples.py   Optional FFmpeg edit of the two licensed originals
 build-standalone.ps1         Dependency lock verification, embed, and build
 scripts/check-dependency-updates.ps1  Update discovery/reporting
 scripts/update-dependency.ps1          Reviewed upgrade helper
@@ -25,7 +26,11 @@ dist/build-size-report.json    Generated size and embedded-asset storage report
 `dist/index.html`, `dist/index.self-extract.html`, and the repository-root readable copy are generated and must not be edited manually. The root copy is named from `app.config.json` `repository.name`, with a leading `htmlapps-` removed, and must remain byte-for-byte identical to `dist/index.html`.
 
 
-The built-in practice pair is stored as a first-party asset group named `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
+The built-in practice pair is stored in the asset group `sample`. Its files are listed under `samples` in the build manifest and counted in the size report. Only the preview image is used on startup. On request, the player opens MP4 or WebM via the same local file path used for the user's selection. If the browser advertises an unusable codec, the player can try the other format once during initial loading.
+
+Each three-second edit shows a one-second jump followed by the same 24 frames in a half-speed close-up, with sound from that recording. The cut is in the media. Playback has no special timer, automatic loop or rate override for these clips. To recreate them, save the two original files named `Kickflip.ogv` and `Ollie_1.ogv` from [the credited sources](../THIRD_PARTY_NOTICES.md) outside the repository. With FFmpeg 7.1 on the path, run `python scripts/prepare-samples.py PATH_TO_ORIGINALS` from the repository root. The script checks source hashes and writes both formats and the WebP thumbnail. The ordinary build uses the committed edits.
+
+The media credits are embedded via `<!--BK:NOTICES-->` in About, even when there are no npm dependencies. The builder checks the full CC BY-SA text against the hash in `src/app-info.json`. The application code retains its own MIT license.
 
 ## Playback synchronization
 

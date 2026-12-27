@@ -2,6 +2,7 @@
 
 ## 1.0.1
 
+- Replace the illustrated practice clips with real footage of a kickflip and an ollie, including slow-motion close-ups and recorded sound. Keep the sample accessible in landscape and include the footage credits and license offline.
 - Reduce repeated speed changes on slow decoders and recheck sync after a seek before correcting again.
 - Pause when Help opens and leave the videos paused on return.
 - Reset the remaining video to its first frame or pinned time even if the replacement fails to load.
