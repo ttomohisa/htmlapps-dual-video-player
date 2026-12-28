@@ -85,7 +85,8 @@ async function eventually(check, description, timeout = 9000) {
 
 const clocks = page => page.locator('.slot video').evaluateAll(vs => vs.map(v => v.currentTime));
 const settled = page => page.locator('.slot video').evaluateAll(vs =>
-  vs.length === 2 && vs.every(v => v.readyState >= 2 && !v.seeking));
+  vs.length === 2 && !vs[0].closest('[aria-busy="true"]') &&
+  vs.every(v => v.readyState >= 2 && !v.seeking));
 async function load(page, files) {
   await page.setInputFiles('#videoInput', files);
   try {

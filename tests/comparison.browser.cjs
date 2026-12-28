@@ -18,6 +18,95 @@ async function layout(page, name) {
   await eventually(async () => await page.getAttribute('#pair','data-placement') === name, name + ' layout');
 }
 
+// Hold one candidate before its first frame without slowing down the live videos.
+async function checkPendingChange(page, input, media, original) {
+  for (const action of ['button', 'escape', 'reselect']) {
+    await page.evaluate(() => {
+      const create = document.createElement;
+      document.createElement = function (tag, ...args) {
+        const el = create.call(this, tag, ...args);
+        if (tag === 'video') {
+          delete document.createElement;
+          window.pendingVideo = el;
+          Object.defineProperty(el, 'src', { writable: true, value: '' });
+        }
+        return el;
+      };
+    });
+    await input.setInputFiles(media.tall);
+    await page.locator('#cancelReplacement').waitFor();
+    assert.ok(await page.isDisabled('#play'));
+    assert.deepEqual(await sources(page), original);
+    if (action === 'button') await page.click('#cancelReplacement');
+    if (action === 'escape') await page.keyboard.press('Escape');
+    if (action === 'reselect') {
+      await input.setInputFiles({ name:'empty.mp4', mimeType:'video/mp4', buffer:Buffer.alloc(0) });
+    } else {
+      assert.ok(await page.isVisible('[data-slot=A] [data-popover-trigger]:focus'));
+    }
+    assert.ok(await page.isEnabled('#play'));
+    assert.ok(await page.evaluate(() => {
+      const video = window.pendingVideo;
+      delete window.pendingVideo;
+      video.dispatchEvent(new Event('error'));
+      return video.src.startsWith('blob:') && window.released.includes(video.src);
+    }));
+    assert.equal(await page.isVisible('#notice.error'), action === 'reselect');
+    assert.deepEqual(await sources(page), original);
+    await expectTimes(page, 2.5, 1.5);
+  }
+}
+
+// Keep the actual decoded frames and edits available until the whole selection works.
+async function checkReplacements(page, media) {
+  await load(page, [media.a, media.b]);
+  await layout(page, 'row');
+  await align(page, 2, 1);
+  await menu(page, 'A', 'mirror');
+  await page.click('#loopOptions');
+  await page.click('#loopIn');
+  await page.fill('#seek', '1');
+  await page.click('#loopOut');
+  await page.fill('#seek', '0.5');
+  await expectTimes(page, 2.5, 1.5);
+  const original = await sources(page);
+  const broken = {name:'broken.mp4', mimeType:'video/mp4', buffer:Buffer.from('broken')};
+  const other = media.named('tall', 'other');
+  const replace = slot(page, 'A').locator('[data-media]');
+  await checkPendingChange(page, replace, media, original);
+  for (const [side, input, files] of [
+    ['A', replace, broken],
+    ['B', page.locator('#videoInput'), [other, broken]],
+    ['A', page.locator('#fileInput'), [broken, other]]
+  ]) {
+    await input.setInputFiles(files);
+    await eventually(async () => !await page.isVisible('#pair[aria-busy=true]') &&
+      (await page.isVisible('#notice.error') || await page.isVisible('.slot[data-state=error]')),
+      'rejected replacement of ' + side);
+    assert.deepEqual(await sources(page), original, 'no partial replacement');
+    assert.ok((await page.textContent('#noticeText')).includes(side), 'failed change identifies ' + side);
+    assert.ok(await page.isEnabled('#play'));
+    assert.ok(await page.isChecked('#loopEnabled'));
+    assert.ok(await page.isVisible('#syncPin'));
+    assert.equal(await isPressed(page, '[data-slot=A] [data-mirror]'), 'true');
+    await expectTimes(page, 2.5, 1.5);
+    assert.ok(await page.evaluate(urls => !urls.some(u => window.released.includes(u)), original));
+  }
+  await menu(page, 'B', 'pin');
+  await replace.setInputFiles(broken);
+  await eventually(async () => await page.isVisible('#notice.error'), 'failed change with a pin');
+  assert.equal(await isPressed(page, '[data-slot=B] [data-pin]'), 'true');
+  await expectTimes(page, 2.5, 1.5);
+  await replace.setInputFiles(media.tall);
+  await expectTimes(page, 0, 1);
+  assert.notEqual((await sources(page))[0], original[0]);
+  assert.equal((await sources(page))[1], original[1]);
+  assert.ok(!await page.isVisible('#notice'));
+  assert.ok(!await page.isVisible('#loopBand'));
+  assert.equal(await isPressed(page, '[data-slot=A] [data-mirror]'), 'false');
+  await menu(page, 'B', 'pin');
+}
+
 async function checkPins(page, media) {
   await load(page, [media.a, media.b]);
   await layout(page, 'row');
@@ -307,6 +396,7 @@ async function checkNewSource(page, media) {
 }
 
 async function checkComparison(page, media) {
+  await checkReplacements(page, media);
   await checkPins(page, media);
   await checkOverlay(page);
   await checkExport(page);

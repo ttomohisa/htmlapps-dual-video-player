@@ -3,7 +3,7 @@
   "name": "Dual Video Player",
   "nameJa": "動画を並べて再生",
   "slug": "dual-video-player",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Play two videos together, even if they start at different times.",
   "descriptionJa": "2本の動画を好きな位置でそろえて見比べられます。",
   "defaultLanguage": "auto",

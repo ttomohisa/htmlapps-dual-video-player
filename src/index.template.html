@@ -1270,6 +1270,7 @@
       </div>
       <div class="notice" id="notice" hidden>
         <span id="noticeText" role="status" aria-live="polite"></span>
+        <button type="button" id="cancelReplacement" class="button" data-i18n="cancel" hidden></button>
         <button type="button" id="retryMuted" class="button" data-icon="mute" hidden><span data-i18n="retryMuted"></span></button>
       </div>
 
@@ -1416,6 +1417,7 @@
       <h3 data-i18n="helpNotesTitle"></h3>
       <ul>
         <li data-i18n="helpFormats"></li>
+        <li data-i18n="helpReplace"></li>
         <li data-i18n="helpSync"></li>
         <li data-i18n="helpPrecision"></li>
         <li data-i18n="helpMobile"></li>
@@ -1614,6 +1616,10 @@
           "replace": "選び直す",
           "remove": "外す",
           "loading": "動画{slot}を読み込み中…",
+          "checking": "選んだ動画を確認中…",
+          "changeFailed": "動画{slot}を開けませんでした。元の動画と設定はそのままです。別の動画を選んでください。",
+          "changeTimeout": "動画{slot}の読み込みを中断しました。元の動画と設定はそのままです。解像度の低い動画をお試しください。",
+          "helpReplace": "選び直した動画が開けないときは、今の動画、再生位置、設定が残ります。2本まとめて選び直すときは、両方を開けてから切り替わります。",
           "invalid": "動画{slot}を再生できません。別の動画か、MP4（H.264）をお試しください。",
           "invalidLength": "動画{slot}の長さを確認できません。再生位置を移動できる動画を選んでください。",
           "loadTimeout": "動画{slot}を開けません。再度選ぶか、解像度の低い動画をお試しください。",
@@ -1770,6 +1776,10 @@
           "replace": "Replace video",
           "remove": "Remove",
           "loading": "Loading video {slot}…",
+          "checking": "Checking your selection…",
+          "changeFailed": "Couldn’t open the new video for {slot}. Your videos and settings are unchanged. Choose another file.",
+          "changeTimeout": "Video {slot} took too long to load. Your videos and settings are unchanged. Try a lower resolution.",
+          "helpReplace": "If a replacement won’t open, you keep your videos, positions and settings. When you replace both videos, the pair changes only after both files open.",
           "invalid": "Cannot play video {slot}. Try another video or an H.264 MP4.",
           "invalidLength": "Video {slot} has no usable duration. Choose a seekable video.",
           "loadTimeout": "Video {slot} could not be opened. Select it again or try a lower resolution.",
@@ -2225,17 +2235,19 @@
       let current = null;
       let sequence = 0;
       let pendingUndo = null;
+      let replacement = null;
 
       function notify(key, slot = '', retry = false) {
         state.notice = key ? { key, slot, retry } : null;
         paintNotice();
       }
       function paintNotice() {
-        const n = state.notice;
+        const n = replacement ? { key: 'checking' } : state.notice;
+        $('#cancelReplacement').hidden = !replacement;
         const key = n?.key;
         const notice = $('#notice');
         notice.hidden = !key;
-        notice.classList.toggle('error', !!n && !['waiting', 'syncing'].includes(key));
+        notice.classList.toggle('error', !!n && !['waiting', 'syncing', 'checking'].includes(key));
         put($('#noticeText'), key ? txt(key, { slot: n?.slot }) : '');
         $('#retryMuted').hidden = !n?.retry;
       }
@@ -2364,7 +2376,9 @@
         $('#endSample').hidden = !state.sample;
         $('#swap').disabled = !both;
         $('#transport').hidden = draft || !both;
-        play.disabled = $('#adjust').disabled = $('#loopOptions').disabled = !both;
+        pair.setAttribute('aria-busy', String(!!replacement));
+        play.disabled = !both || !!replacement;
+        $('#adjust').disabled = $('#loopOptions').disabled = !both;
         $('#adjustPanel').hidden = !draft;
         for (const s of slots) {
           const data = { slot: s.id };
@@ -2391,6 +2405,7 @@
           s.find('.app-popover').hidden = s.phase === 'empty';
           paintMenu(s);
           s.picker.hidden = ready(s);
+          s.solo.disabled = !!replacement;
           put(s.find('.slot-feedback'), s.error ? txt(s.error, data) : s.phase === 'loading' ? txt('loading', data) : '');
           const pick = s.phase === 'empty' ? (slots.some(ready) ? 'chooseOne' : 'choose') : 'replace';
           put(s.find('.slot-picker [data-pick] span'), translate(pick));
@@ -2446,6 +2461,7 @@
         s.find('[data-mirror]').setAttribute('aria-pressed', String(s.mirror));
         s.find('[data-frame]').hidden = !paired() || !!state.editing;
         s.find('[data-save-image]').hidden = !paired();
+        s.find('[data-save-image]').disabled = !!replacement;
         s.find('.pick-row').hidden = pin;
         s.find('[data-remove]').hidden = pin;
         s.find('[data-replace-both]').parentElement.hidden = !paired() || !!state.pin;
@@ -2455,6 +2471,7 @@
         notify('pinBlock', ids[state.pin.index]);
       }
       function togglePin(s) {
+        cancelReplacement();
         if (!ready(s) || state.editing) return;
         if (pinned(s)) {
           state.pin = null;
@@ -3044,6 +3061,50 @@
         for (const el of document.querySelectorAll('.main, .view-options, .solo, #transport, #adjustPanel, #notice')) observer.observe(el);
       }
 
+      function createVideo(s, file) {
+        const video = document.createElement('video');
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.muted = true;
+        video.disableRemotePlayback = true;
+        video.disablePictureInPicture = true;
+        video.setAttribute('aria-label', s.id + ' · ' + file.name);
+        return video;
+      }
+
+      function disposeMedia({ video, url }) {
+        if (video) {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          video.remove();
+        }
+        if (url) URL.revokeObjectURL(url);
+      }
+
+      function mediaError(video) {
+        if (video.error || !video.videoWidth || !video.videoHeight) return 'invalid';
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return 'invalidLength';
+        return null;
+      }
+
+      function markReady(s) {
+        s.duration = s.video.duration;
+        s.aspect = s.video.videoWidth / s.video.videoHeight;
+        s.phase = 'ready';
+      }
+
+      function initializePair() {
+        if (!paired()) return;
+        stop(false);
+        if (state.pin) {
+          state.anchors[state.pin.index] = state.pin.time;
+          state.aligned = true;
+        }
+        setPairTime(0);
+        announce(translate('ready'));
+      }
+
       function release(s) {
         if (pinned(s)) state.pin = null;
         s.mirror = false;
@@ -3053,23 +3114,17 @@
         clearTimeout(s.seekTimer);
         s.seekTimer = null;
         s.listeners?.abort();
-        if (s.video) {
-          s.video.pause();
-          s.video.removeAttribute('src');
-          s.video.load();
-          s.video.remove();
-        }
-        if (s.url) URL.revokeObjectURL(s.url);
+        disposeMedia(s);
         Object.assign(s, { video: null, url: null, name: '', duration: 0, aspect: 16 / 9,
           phase: 'empty', error: '', listeners: null, lastFrame: null, frameId: null });
       }
 
       function resetPair(changingIndex = null) {
+        cancelReplacement();
         stop(false);
         discardUndo();
         resetComparison();
-        // A replacement can fail before loadedmetadata, or be a removal.
-        // Reset only the surviving decoder, without seeking a discarded file.
+        // Only a committed change or an explicit removal resets the surviving decoder.
         if (changingIndex !== null) {
           const retained = slots[1 - changingIndex];
           if (ready(retained)) move(retained, pinned(retained) ? state.pin.time : 0);
@@ -3083,21 +3138,14 @@
           notice: null, loop: emptyLoop(), loopOpen: false, dragging: null });
       }
 
-      function loadSlot(s, file) {
+      function loadSlot(s, file, prepared) {
         release(s);
-        if (!file) return;
         const generation = s.generation;
         const valid = () => s.generation === generation;
-        const video = document.createElement('video');
+        const video = prepared?.video ?? createVideo(s, file);
         s.phase = 'loading';
         s.name = file.name;
         s.video = video;
-        video.playsInline = true;
-        video.preload = 'auto';
-        video.muted = true;
-        video.disableRemotePlayback = true;
-        video.disablePictureInPicture = true;
-        video.setAttribute('aria-label', s.id + ' · ' + file.name);
         const listeners = s.listeners = new AbortController();
         const on = (event, fn) => video.addEventListener(event, () => {
           if (valid()) fn();
@@ -3120,23 +3168,13 @@
           else fail('invalid');
         });
         on('loadedmetadata', () => {
-          if (!video.videoWidth || !video.videoHeight) return fail('invalid');
-          if (!Number.isFinite(video.duration) || video.duration <= 0) return fail('invalidLength');
+          const error = mediaError(video);
+          if (error) return fail(error);
           clearTimeout(s.timeout);
           const firstLoad = !ready(s);
-          s.duration = video.duration;
-          s.aspect = video.videoWidth / video.videoHeight;
-          s.phase = 'ready';
+          markReady(s);
           setRate(state.speed);
-          if (firstLoad && paired()) {
-            stop(false);
-            if (state.pin) {
-              state.anchors[state.pin.index] = state.pin.time;
-              state.aligned = true;
-            }
-            setPairTime(0);
-            announce(translate('ready'));
-          }
+          if (firstLoad) initializePair();
           render();
         });
         on('resize', () => {
@@ -3177,6 +3215,11 @@
         on('ended', () => {
           if (video.ended && current?.phase === 'playing' && current.targets.includes(s)) finishRun(s);
         });
+        if (prepared) {
+          s.url = prepared.url;
+          markReady(s);
+          return;
+        }
         s.timeout = setTimeout(() => fail('loadTimeout'), 20000);
         try {
           s.url = URL.createObjectURL(file);
@@ -3184,8 +3227,94 @@
         } catch { fail('invalid'); }
       }
 
+      // Keep the displayed decoders intact until every replacement has a frame.
+      // The job owns its URLs until they are transferred to the live slots.
+      function cancelReplacement() {
+        if (!replacement) return;
+        const job = replacement;
+        replacement = null;
+        clearTimeout(job.timeout);
+        job.controller.abort();
+        job.sources.forEach(disposeMedia);
+        render();
+      }
+
+      function prepareReplacement(files, index) {
+        suspend();
+        const job = {
+          controller: new AbortController(),
+          sources: files.map((file, i) => {
+            const slot = slots[index ?? i];
+            if (!ready(slot)) release(slot);
+            return { slot, file, video: createVideo(slot, file), url: null };
+          })
+        };
+        replacement = job;
+        state.notice = null;
+        render();
+
+        function fail(source, key) {
+          if (replacement !== job) return;
+          const { slot, file } = source;
+          cancelReplacement();
+          if (files.length === 1 && !ready(slot)) {
+            slot.name = file.name;
+            slot.phase = 'error';
+            slot.error = key;
+            render();
+          } else {
+            notify(key === 'loadTimeout' ? 'changeTimeout' : 'changeFailed', slot.id);
+          }
+        }
+
+        const waitingForFrame = item => item.video.readyState < 2;
+        function check(source) {
+          if (replacement !== job) return;
+          const error = mediaError(source.video);
+          if (error) return fail(source, error);
+          if (job.sources.some(waitingForFrame)) return;
+          // An error may have been queued while the other decoder was loading.
+          const failed = job.sources.find(item => mediaError(item.video));
+          if (failed) return fail(failed, mediaError(failed.video));
+          clearTimeout(job.timeout);
+          job.controller.abort();
+          replacement = null;
+          applySelection(files, index, null, job.sources);
+        }
+
+        job.timeout = setTimeout(() => {
+          fail(job.sources.find(waitingForFrame) ?? job.sources[0], 'loadTimeout');
+        }, 20000);
+        const options = { signal: job.controller.signal };
+        for (const source of job.sources) {
+          const { file, video } = source;
+          if (!file.size) return fail(source, 'invalid');
+          video.addEventListener('error', () => fail(source, 'invalid'), options);
+          for (const type of ['loadedmetadata', 'loadeddata', 'canplay']) {
+            video.addEventListener(type, () => check(source), options);
+          }
+          try {
+            source.url = URL.createObjectURL(file);
+            video.src = source.url;
+          } catch { return fail(source, 'invalid'); }
+        }
+      }
+
+      function applySelection(files, index, practice, prepared) {
+        resetPair(index);
+        state.sample = practice;
+        if (files.length === 2 || slots.every(s => s.phase === 'empty')) state.reversed = false;
+        files.forEach((file, i) => loadSlot(slots[index ?? i], file, prepared?.[i]));
+        if (prepared) {
+          setRate(state.speed);
+          initializePair();
+        }
+        render();
+      }
+
       function selectFiles(files, index = null, practice = null) {
         if (!files.length) return;
+        cancelReplacement();
         if (files.length > (index === null ? 2 : 1)) {
           notify(index === null ? 'onlyTwo' : 'onlyOne');
           return;
@@ -3200,12 +3329,19 @@
           index = available?.index ?? 0;
         }
         window.AppPopoverMenu.closeAll();
-        resetPair(index);
-        state.sample = practice;
-        if (files.length === 2 || slots.every(s => s.phase === 'empty')) state.reversed = false;
-        files.forEach((file, i) => loadSlot(slots[index ?? i], file));
-        render();
+        // On first use, let either valid file open even if its partner fails.
+        if (!practice && slots.some(ready)) prepareReplacement(files, index);
+        else applySelection(files, index, practice);
       }
+
+      function cancelFromControls() {
+        const source = replacement?.sources[0];
+        if (!source) return;
+        cancelReplacement();
+        const s = source.slot;
+        (ready(s) ? s.menu : s.find('.slot-picker [data-pick]')).focus({ preventScroll: true });
+      }
+      $('#cancelReplacement').addEventListener('click', cancelFromControls);
 
       // Decode the practice clips only on request. They follow exactly the
       // same file, error-handling and object URL lifecycle as a local selection.
@@ -3623,7 +3759,7 @@
         job.frame = requestAnimationFrame(time => monitor(job, time));
       }
       function playPair(time = state.time) {
-        if (!paired() || state.editing) return;
+        if (!paired() || state.editing || replacement) return;
         stop(false);
         if (state.loop.enabled && !inLoop(time)) time = state.loop.start;
         if (time >= right() - .0001) time = left();
@@ -3631,7 +3767,7 @@
         beginRun();
       }
       function togglePair() {
-        if (!paired() || state.editing) return;
+        if (!paired() || state.editing || replacement) return;
         if (current) {
           stop();
           announce(translate('pause'));
@@ -3653,6 +3789,7 @@
         if (resume && !state.ended) playPair();
       }
       function toggleSolo(s) {
+        if (replacement) return;
         s.draft = null;
         const wasPlaying = current?.solo === s.index;
         stop();
@@ -3837,6 +3974,7 @@
         AppToast.dismiss();
       }
       function restore(saved) {
+        cancelReplacement();
         stop(false);
         discardUndo();
         Object.assign(state, saved, { editing: null, notice: null });
@@ -3949,7 +4087,8 @@
           return;
         }
         if (event.key === 'Escape') {
-          if (state.framing) {
+          if (replacement) cancelFromControls();
+          else if (state.framing) {
             finishFraming(true);
             (overlay() ? $('#frameOverlay') : play).focus({ preventScroll: true });
           } else if (state.flash !== null) stopAlternating();
@@ -3989,6 +4128,7 @@
       $('#helpButton').addEventListener('click', suspend);
       document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
       window.addEventListener('pagehide', event => {
+        cancelReplacement();
         suspend();
         if (!event.persisted) {
           closeImage(true);
