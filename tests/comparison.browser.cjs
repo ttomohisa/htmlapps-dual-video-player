@@ -51,10 +51,10 @@ async function checkPendingChange(page, input, media, original) {
     assert.ok(await page.evaluate(() => {
       const video = window.pendingVideo;
       delete window.pendingVideo;
-      const safe = video.resets === 0 && video.src.startsWith('blob:') && window.released.includes(video.src);
+      const safe = video.resets === 0 && video.src.startsWith('blob:') && !window.released.includes(video.src);
       video.dispatchEvent(new Event('error'));
-      return safe;
-    }), 'release the URL without resetting a starting decoder');
+      return safe && window.released.filter(url => url === video.src).length === 1;
+    }), 'release the URL once the starting decoder has settled');
     assert.equal(await page.isVisible('#notice.error'), action === 'reselect');
     assert.deepEqual(await sources(page), original);
     await expectTimes(page, 2.5, 1.5);

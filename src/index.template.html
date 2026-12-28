@@ -3073,25 +3073,28 @@
       }
 
       function disposeMedia({ video, url }) {
-        if (video) {
-          // WebKit can block inside load() while its decoder is still starting.
-          // Detach and revoke immediately, and let that decoder settle first.
-          const opening = video.networkState === HTMLMediaElement.NETWORK_LOADING &&
-            video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
-          video.pause();
+        if (!video) return;
+        video.pause();
+        video.remove();
+        // Resetting a starting decoder can block WebKit. Revoking its URL
+        // before it opens can also cause a spurious resource error.
+        const opening = () => !video.error && video.networkState === HTMLMediaElement.NETWORK_LOADING &&
+          video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
+        let deadline;
+        function cleanup() {
+          clearTimeout(deadline);
+          video.removeEventListener('loadeddata', cleanup);
+          video.removeEventListener('error', cleanup);
+          const canReset = !opening();
           video.removeAttribute('src');
-          video.remove();
-          if (opening) {
-            const reset = () => {
-              video.removeEventListener('loadeddata', reset);
-              video.removeEventListener('error', reset);
-              video.load();
-            };
-            video.addEventListener('loadeddata', reset);
-            video.addEventListener('error', reset);
-          } else video.load();
+          if (canReset) video.load();
+          if (url) URL.revokeObjectURL(url);
         }
-        if (url) URL.revokeObjectURL(url);
+        if (!opening()) return cleanup();
+        // Never keep a temporary URL indefinitely if no event arrives.
+        video.addEventListener('loadeddata', cleanup);
+        video.addEventListener('error', cleanup);
+        deadline = setTimeout(cleanup, 2000);
       }
 
       function mediaError(video) {
