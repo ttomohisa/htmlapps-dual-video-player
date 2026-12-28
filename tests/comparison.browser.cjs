@@ -29,6 +29,9 @@ async function checkPendingChange(page, input, media, original) {
           delete document.createElement;
           window.pendingVideo = el;
           Object.defineProperty(el, 'src', { writable: true, value: '' });
+          Object.defineProperty(el, 'networkState', { value: HTMLMediaElement.NETWORK_LOADING });
+          el.resets = 0;
+          el.load = () => { el.resets++; };
         }
         return el;
       };
@@ -48,9 +51,10 @@ async function checkPendingChange(page, input, media, original) {
     assert.ok(await page.evaluate(() => {
       const video = window.pendingVideo;
       delete window.pendingVideo;
+      const safe = video.resets === 0 && video.src.startsWith('blob:') && window.released.includes(video.src);
       video.dispatchEvent(new Event('error'));
-      return video.src.startsWith('blob:') && window.released.includes(video.src);
-    }));
+      return safe;
+    }), 'release the URL without resetting a starting decoder');
     assert.equal(await page.isVisible('#notice.error'), action === 'reselect');
     assert.deepEqual(await sources(page), original);
     await expectTimes(page, 2.5, 1.5);
@@ -79,11 +83,15 @@ async function checkReplacements(page, media) {
     ['B', page.locator('#videoInput'), [other, broken]],
     ['A', page.locator('#fileInput'), [broken, other]]
   ]) {
+    const released = await page.evaluate(() => window.released.length);
     await input.setInputFiles(files);
     await eventually(async () => !await page.isVisible('#pair[aria-busy=true]') &&
       (await page.isVisible('#notice.error') || await page.isVisible('.slot[data-state=error]')),
       'rejected replacement of ' + side);
     assert.deepEqual(await sources(page), original, 'no partial replacement');
+    // Stop at the first error so a failing A never interrupts a starting B.
+    const opened = Array.isArray(files) && side === 'B' ? 2 : 1;
+    assert.equal(await page.evaluate(() => window.released.length), released + opened);
     assert.ok((await page.textContent('#noticeText')).includes(side), 'failed change identifies ' + side);
     assert.ok(await page.isEnabled('#play'));
     assert.ok(await page.isChecked('#loopEnabled'));

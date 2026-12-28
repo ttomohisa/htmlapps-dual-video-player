@@ -3074,10 +3074,22 @@
 
       function disposeMedia({ video, url }) {
         if (video) {
+          // WebKit can block inside load() while its decoder is still starting.
+          // Detach and revoke immediately, and let that decoder settle first.
+          const opening = video.networkState === HTMLMediaElement.NETWORK_LOADING &&
+            video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
           video.pause();
           video.removeAttribute('src');
-          video.load();
           video.remove();
+          if (opening) {
+            const reset = () => {
+              video.removeEventListener('loadeddata', reset);
+              video.removeEventListener('error', reset);
+              video.load();
+            };
+            video.addEventListener('loadeddata', reset);
+            video.addEventListener('error', reset);
+          } else video.load();
         }
         if (url) URL.revokeObjectURL(url);
       }
@@ -3246,7 +3258,7 @@
           sources: files.map((file, i) => {
             const slot = slots[index ?? i];
             if (!ready(slot)) release(slot);
-            return { slot, file, video: createVideo(slot, file), url: null };
+            return { slot, file, video: null, url: null };
           })
         };
         replacement = job;
@@ -3267,12 +3279,17 @@
           }
         }
 
-        const waitingForFrame = item => item.video.readyState < 2;
+        const waitingForFrame = item => !item.video || item.video.readyState < 2;
         function check(source) {
           if (replacement !== job) return;
           const error = mediaError(source.video);
           if (error) return fail(source, error);
-          if (job.sources.some(waitingForFrame)) return;
+          // Check one file at a time. A bad first file should never start the second.
+          const pending = job.sources.find(waitingForFrame);
+          if (pending) {
+            if (!pending.video) openCandidate(pending);
+            return;
+          }
           // An error may have been queued while the other decoder was loading.
           const failed = job.sources.find(item => mediaError(item.video));
           if (failed) return fail(failed, mediaError(failed.video));
@@ -3286,9 +3303,10 @@
           fail(job.sources.find(waitingForFrame) ?? job.sources[0], 'loadTimeout');
         }, 20000);
         const options = { signal: job.controller.signal };
-        for (const source of job.sources) {
-          const { file, video } = source;
+        function openCandidate(source) {
+          const { slot, file } = source;
           if (!file.size) return fail(source, 'invalid');
+          const video = source.video = createVideo(slot, file);
           video.addEventListener('error', () => fail(source, 'invalid'), options);
           for (const type of ['loadedmetadata', 'loadeddata', 'canplay']) {
             video.addEventListener(type, () => check(source), options);
@@ -3296,8 +3314,9 @@
           try {
             source.url = URL.createObjectURL(file);
             video.src = source.url;
-          } catch { return fail(source, 'invalid'); }
+          } catch { fail(source, 'invalid'); }
         }
+        openCandidate(job.sources[0]);
       }
 
       function applySelection(files, index, practice, prepared) {
