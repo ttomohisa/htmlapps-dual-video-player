@@ -366,10 +366,13 @@ async function checkErrors(page, media) {
   await page.click('#play');
   await eventually(() => page.evaluate(() => typeof window.rejectOldPlay === 'function'), 'old play started');
   await page.setInputFiles('.slot[data-slot="B"] [data-media]',media.tall);
-  await eventually(() => settled(page),'new pair loaded');
+  // The original pair stays playable while a change is being prepared.
+  // Confirm B actually changed before rejecting its old play promise.
+  await eventually(async () => await videos(page).last().evaluate(v => v.src !== window.oldSource) &&
+    await settled(page), 'replacement B decoded and both videos settled');
   await page.evaluate(() => window.rejectOldPlay(new Error('stale playback')));
   assert.ok(await paused(page));
-  assert.ok(!(await page.isVisible('#notice')));
+  assert.ok(!(await page.isVisible('#notice')), await page.textContent('#noticeText'));
   assert.deepEqual(await videos(page).evaluateAll(vs=>vs.map(v=>v.playbackRate)),[.5,.5]);
   assert.ok(await page.evaluate(() => window.released.includes(window.oldSource)));
   await page.setInputFiles('#videoInput',[media.a,media.b,media.tall]);
@@ -380,12 +383,15 @@ async function checkErrors(page, media) {
   const first = await page.locator('video').first().getAttribute('src');
   await seek(page,1);
   await expectTimes(page,1,1);
+  const second = await videos(page).last().getAttribute('src');
   for (const bytes of [Buffer.alloc(0),Buffer.from('not a video')]) {
     await page.setInputFiles('.slot[data-slot="B"] [data-media]', {name:'invalid.mp4',mimeType:'video/mp4',buffer:bytes});
-    await page.locator('[data-slot="B"][data-state="error"]').waitFor();
-    assert.ok(await page.isDisabled('#play'));
-    assert.equal(await page.locator('video').first().getAttribute('src'),first);
-    assert.ok(await videos(page).first().evaluate(v=>v.paused && v.currentTime===0),'failed replacement resets the unpinned peer');
+    await eventually(async () => await page.isVisible('#notice.error') &&
+      /B/.test(await page.textContent('#noticeText')), 'unreadable B');
+    assert.ok(await page.isEnabled('#play'));
+    assert.deepEqual(await videos(page).evaluateAll(vs => vs.map(v => v.src)), [first, second]);
+    await expectTimes(page, 1, 1);
+    assert.ok(await paused(page), 'failed replacement preserves the paused comparison');
   }
   await page.setInputFiles('.slot[data-slot="B"] [data-unrestricted]',media.a);
   await eventually(() => settled(page),'both slots can use the same file');

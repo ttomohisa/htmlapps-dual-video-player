@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- Keep the current videos, positions, sync points, loop and view settings if a replacement cannot open. Switch a pair only after both first frames are ready.
+- Check one file at a time and avoid resetting a starting decoder on cancellation. This prevents WebKit from freezing during a failed pair replacement.
+- Allow cancellation while checking new videos. Release unused local media on failures, cancellation, timeouts and reselection.
+
 ## 1.0.1
 
 - Replace the illustrated practice clips with real footage of a kickflip and an ollie, including slow-motion close-ups and recorded sound. Keep the sample accessible in landscape and include the footage credits and license offline.

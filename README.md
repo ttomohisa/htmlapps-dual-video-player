@@ -28,7 +28,8 @@ Use **Undo** immediately after aligning to restore your previous settings. Ctrl+
 
 ### Comparing the two views
 
-- **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. Replacing or removing a clip clears the loop. An unpinned video returns to its first frame even if the new file cannot be opened.
+- **Keep a reference.** Open its **…** menu and select **Pin this video**. Replace the other clip from its own menu. Its first frame lines up with the reference’s sync point, or the position where you pinned it if you haven’t aligned the clips. A successful replacement or removal clears the loop.
+- **Try another file.** While the new file opens, you can choose **Cancel** or press Esc. If a file won’t open, your videos stay paused at the same positions with your settings intact. If you pick two new files, both must open before either changes.
 - **Match direction and size.** In the sample, choose **Mirror** in B’s **…** menu so both skaters move to the right. Select **Overlay** and line up the boards just before takeoff. Drag to move a clip, pinch or use **+** and **−** to zoom, and tap the percentage to reset both size and position.
 - **See the difference.** Set the mix under the overlay. Tap **A** or **B** for a solo view and tap again to restore your mix. **Alternate** switches every second.
 - **Save one picture.** Choose **Save comparison image** from either **…** menu. Check the preview and filename, then select **Save PNG**. The picture omits controls and source filenames.
